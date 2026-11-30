@@ -22,7 +22,7 @@ jobs:
       - name: Assemble site
         run: |
           mkdir -p _site
-          cp index.html manifest.json _site/
+          cp index.html editor.html manifest.json _site/
           cp -R css js lib assets _site/
           rm -rf "_site/assets/Test Midi Files"
           touch _site/.nojekyll
