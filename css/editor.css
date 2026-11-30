@@ -686,11 +686,6 @@ input:focus {
   font-size: 11px;
   line-height: 1.5;
 }
-.preview-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 .preview-panel iframe {
   width: 100%;
   aspect-ratio: 16 / 9;

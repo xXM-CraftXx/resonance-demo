@@ -29,7 +29,6 @@ export const NOTE_LABELS = {
   94: "KAMERA 1×", 95: "KAMERA 1,15×", 96: "KAMERA 1,3×", 97: "KAMERA 1,45×", 98: "KAMERA 1,6×"
 };
 
-const laneOf = key => LANES.find(lane => lane.keys.includes(key)) || LANES[LANES.length - 1];
 const vlq = value => {
   let n = Math.max(0, Math.round(value)), bytes = [n & 127];
   while ((n >>= 7)) bytes.unshift((n & 127) | 128);
@@ -72,7 +71,6 @@ export function tickAtSeconds(seconds, chart) {
   return Math.round(last + (seconds - elapsed) * 1e6 * chart.division / us);
 }
 
-export function laneFor(key) { return laneOf(key).id; }
 export function labelFor(key) { return NOTE_LABELS[key] || "MIDI " + key; }
 
 export function exportChart(chart) {
@@ -103,7 +101,6 @@ export function exportChart(chart) {
   ]).buffer;
 }
 
-export function laneForKey(key) { return laneOf(key); }
 
 /* ---------- Beat-Sync: Tempo und ersten Taktschlag eines Songs erkennen ----------
    1. Onsets: Wo setzen neue Töne ein? Spectral Flux (Zunahme der Lautstärke je Frequenz) mit einer FFT.
