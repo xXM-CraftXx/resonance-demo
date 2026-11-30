@@ -53,7 +53,9 @@ Die Pages-Seite ist öffentlich und der ausgelieferte Spielcode kann im Browser 
 | Farben aller Menüs | `css/style.css` (`:root`: `--ink`, `--muted`, `--line` …) |
 | HTML-Menüs: Einstellungen, Pause, Info-Karte der Level-Karte | Aufbau `js/menuhtml.js`, Aussehen `css/style.css` (Abschnitte «HTML-Menüs» und «Level-Karte»); Inhalt in `js/settingsview.js`, `js/hud.js` (`pausePage`), `js/levelkarte.js` (`cardHtml`) |
 | Startmenü | `js/menu.js` |
-| Eigene Songs (Tab im Hauptmenü, nicht im Story-Modus) | `js/eigenesongs.js`; Noten-Belegung des MIDI in `js/midi.js` (`NOTE`) |
+| Eigene Songs (Tab im Hauptmenü, nur Dev-Modus) | `js/eigenesongs.js`; Noten-Belegung des MIDI in `js/midi.js` (`NOTE`) |
+| Map-Editor (nur Dev-Modus) | `editor.html`, `js/editor.js`, `js/editor-core.js` (Spuren, MIDI-Export, Beat-Sync, Lautheit), `css/editor.css`; Bedienung in `MIDI-REGELN.md` |
+| Dev-Modus an/aus | `DEV` in `js/state.js`: lokal automatisch an, sonst Adresse mit `?dev` öffnen (aus: `?dev=0`) |
 | Level-Auswahl (Aufstiegs-Karte) | `js/levelkarte.js`, Vorschaubilder in `js/levelbild.js`, Reihenfolge und Boss in `js/levels.js` |
 | Ergebnis-Bildschirm nach dem Level, Rekorde, Baumgrenze | `js/results.js` |
 | Ebenen, Effekte, Regen, Blitze | `js/world.js` |
@@ -65,7 +67,7 @@ Die Pages-Seite ist öffentlich und der ausgelieferte Spielcode kann im Browser 
 OGG ersetzen (`assets/musik/`) und die passende MIDI ersetzen (`assets/levels/`), Dateinamen behalten, F5.
 
 ## Eigenen Song spielen
-Hauptmenü → **EIGENE SONGS** → **SONG HINZUFÜGEN**: Audio-Datei (OGG, MP3, WAV …) und MIDI zusammen auswählen (oder beide ins Fenster ziehen).
+Nur im Dev-Modus (siehe oben). Hauptmenü → **EIGENE SONGS** → **SONG HINZUFÜGEN**: eine `.resonance`-Datei aus dem Map-Editor, oder Audio-Datei (OGG, MP3, WAV …) und MIDI zusammen auswählen (oder ins Fenster ziehen).
 Das MIDI braucht eine Spur namens «Chart» (oder nur eine Spur mit Noten); C5 = links, D5 = rechts, E5 = Zerstören, weitere Noten in `js/midi.js`.
 Mehrere Songs auf einmal: Audio und MIDI gleich benennen (`song1.ogg` + `song1.mid`). Die Songs bleiben im Browser gespeichert; Entf löscht (zweimal drücken).
 

@@ -1,24 +1,23 @@
 # MIDI-Regelblatt – Charts für Resonance
 
 So baust du in FL Studio (oder einem anderen Programm) ein MIDI, das Resonance als Level lesen kann.
-Stand: Demo-Build 0.7.0. Die Spiel-Noten stehen in `js/midi.js` (`NOTE`), Abschnitts-Steuerungen in `CHART_SETTINGS`.
+Stand: Demo-Build 0.9.0. Die Spiel-Noten stehen in `js/midi.js` (`NOTE`), Abschnitts-Steuerungen in `CHART_SETTINGS`.
 
 ---
 
-## Beatmap-Editor
+## Map-Editor (Dev-Modus)
 
-Im Hauptmenü **MAP EDITOR** öffnen. Dort kannst du eine neue Map anlegen oder ein bestehendes MIDI und den Song getrennt laden. Im Raster Noten anklicken, ziehen oder ihre Startzeit und Länge im Inspektor anpassen. Mit **MIDI EXPORTIEREN** bleibt die Map im kompatiblen MIDI-Format.
+**MAP EDITOR** und **EIGENE SONGS** stehen nur im Dev-Modus im Hauptmenü: lokal (Five Server, localhost) automatisch, sonst einmal die Adresse mit `?dev` öffnen (aus: `?dev=0`). Alle Tastenkürzel zeigt im Editor der Knopf **?**.
 
-- **Leertaste**: Song abspielen/pausieren.
-- **Leertaste + Ziehen**, **Mittelklick + Ziehen** oder **Rechtsklick + Ziehen**: Timeline verschieben.
-- **Alt + Mausrad**: Timeline am Mauszeiger zoomen.
-- **Playhead ziehen**: Songposition auf der Wellenform oder Zeitachse scrubben.
-- **Shift + Playhead ziehen**: langsamer und präziser scrubben.
-- **SHORTCUTS**: Übersicht aller Tastenkürzel im Editor.
-- **Raster**: bestimmt, worauf neue Noten und verschobene Noten einrasten.
-- **Blocktempo**: Abschnitt auswählen und den Wert direkt im Inspektor setzen.
-- **Vorschau → IM SPIEL TESTEN**: startet die Map ab Songanfang zum manuellen Spielen. **LIVE-VORSCHAU** zeigt die aktuelle Beatmap automatisch; Play/Pause und Scrubbing steuern Spiel und Playhead synchron. Bei Änderungen bleibt die Songposition erhalten, der Song wird nicht erneut decodiert.
-- **Strg/Cmd+Z**: rückgängig; **Entf**: ausgewählte Note löschen.
+- **Start**: Song laden (oder ins Fenster ziehen). Bei einer leeren Map erkennt **Beat-Sync** Tempo und Takt 1 automatisch und legt das Raster auf den Song; das Metronom läuft zum Prüfen mit. Korrekturen (÷ 2, × 2, Takt 1 um einen Schlag, ±10 ms) unter **SYNC**.
+- **Spuren**: jede Notenart hat ihre eigene Spur (F, J, X, Doppelturm D/F/J/K, Konter, Events, Doppelturm-Abschnitt, Stimmung, Blocktempo, Kamera). Der Typ für neue Noten wird links an der Spur gewählt (z. B. Klotz oder Splitter).
+- **Noten**: Klick in eine Spur setzt eine Note, Ziehen setzt die Länge, Rechtsklick löscht. Shift + Klick/Ziehen wählt mehrere; Pfeiltasten verschieben, Ctrl+C/V/D kopieren, einfügen, duplizieren.
+- **REC**: Song abspielen und F / J / X / D / K im Takt drücken – die Noten werden eingespielt.
+- **Navigation**: Mausrad scrollt, Ctrl + Mausrad zoomt, Klick auf die Wellenform setzt den Playhead. Beim Ziehen an den Rand scrollt die Timeline mit.
+- **Lautstärke** (Lautsprecher-Knopf): Song- und Klick-Lautstärke im Editor; **Normalisieren** setzt den Song-Pegel auf die Lautheit der Story-Songs.
+- **Vorschau**: zeigt nur das Spiel und läuft synchron zur Timeline.
+- **Speichern**: **EXPORTIEREN** (Ctrl+S) speichert eine `.resonance`-Datei mit Map, Song, Pegel und Versatz in einer Datei. Shift + Exportieren speichert nur das MIDI (`.mid`) für FL Studio. **▶ INS SPIEL** legt die Map direkt unter «Eigene Songs» ab.
+- **Öffnen**: `.resonance` lädt Map und Song zusammen; `.mid` bleibt importierbar (Song dann separat laden).
 
 ---
 
@@ -29,7 +28,7 @@ Im Hauptmenü **MAP EDITOR** öffnen. Dort kannst du eine neue Map anlegen oder 
 | Die Spur heisst **«Chart»** (oder es gibt nur eine Spur mit Noten). | Andere Spuren werden ignoriert. |
 | **C5 = MIDI-Note 60** (wie in FL Studio). | Eine Oktave daneben = falsche Bedeutung. |
 | Das Tempo im MIDI muss zum Song passen; der Song beginnt bei Takt 1. | Die Noten werden über das Tempo in Sekunden umgerechnet. |
-| Audio und MIDI zusammen importieren (Hauptmenü → Eigene Songs). | Für mehrere Songs gleiche Dateinamen: `song.ogg` + `song.mid`. |
+| Audio und MIDI zusammen importieren (Hauptmenü → Eigene Songs, Dev-Modus) – oder eine `.resonance`-Datei aus dem Map-Editor. | Für mehrere Songs gleiche Dateinamen: `song.ogg` + `song.mid`. |
 
 Es gibt zwei Arten von Noten:
 
