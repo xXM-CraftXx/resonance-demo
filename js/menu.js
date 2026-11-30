@@ -1,6 +1,7 @@
 /* ================= MENÜS: Startbildschirm und Level-Auswahl =================
    Startbildschirm: eigenes Pixelbild (js/startbild.js), Titel RESONANCE, links die Liste.
-   «Eigene Songs» öffnet js/eigenesongs.js (eigene Lieder, nicht im Story-Modus).
+   «Eigene Songs» öffnet js/eigenesongs.js (eigene Lieder, nicht im Story-Modus). «Eigene Songs» und «Map Editor»
+   erscheinen nur im Dev-Modus (DEV in js/state.js: lokal oder mit ?dev).
    «Spielen» öffnet die Level-Auswahl (Ansicht "levels", Aufstiegs-Karte in js/levelkarte.js). Die Einstellungen stehen in js/settingsview.js,
    die gemeinsamen Bausteine (Liste, Tasten-Kappen, Fusszeile) in js/ui.js. */
 import { CFG } from "./config.js";
@@ -24,8 +25,10 @@ export function drawMenu() {
   box(22, 42, 186, 0.8, UI.ink); box(22, 44.2, 180, 0.35, UI.line); mark(204, 40.6);
   menuList("main", [
     { label: "SPIELEN", action: openLevels },
-    { label: "EIGENE SONGS", action: openSongs },
-    ...(DEV ? [{ label: "MAP EDITOR", action: () => { location.href = "editor.html"; } }] : []),   // nur im Dev-Modus (js/state.js)
+    ...(DEV ? [                                                // nur im Dev-Modus (js/state.js)
+      { label: "EIGENE SONGS", action: openSongs },
+      { label: "MAP EDITOR", action: () => { location.href = "editor.html"; } }
+    ] : []),
     { label: "EINSTELLUNGEN", action: openSettings },
     { label: "SYNCHRONISIEREN", action: startCalibration }
   ], 22, 64, { w: 100 });

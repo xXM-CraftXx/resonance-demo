@@ -4,7 +4,7 @@ import { start } from "./game.js";
 import { LEVELS } from "./levels.js";
 import { midiLevel } from "./midi.js";
 import { fullscreen, world } from "./stage.js";
-import { setMessage, setState, setView, state } from "./state.js";
+import { DEV, setMessage, setState, setView, state } from "./state.js";
 import { addSongs, isSongFile } from "./eigenesongs.js";
 import { IMAGE_NAMES } from "./world.js";
 
@@ -54,7 +54,7 @@ export async function loadFiles(files) {
     if (/\.png$/i.test(f.name) && IMAGE_NAMES.includes(name)) { useImage(name, URL.createObjectURL(f), true); images++; }
   }
   const songFiles = list.filter(isSongFile);              // Audio + MIDI: in «Eigene Songs» (js/eigenesongs.js)
-  if (songFiles.length) { await addSongs(songFiles); return; }
+  if (songFiles.length && DEV) { await addSongs(songFiles); return; }   // Eigene Songs nur im Dev-Modus (js/state.js)
   if (!images) setMessage("DATEINAME NICHT ERKANNT");
 }
 fileInput.addEventListener("change", () => { if (fileInput.files.length) loadFiles(fileInput.files).then(() => { fileInput.value = ""; }); });
