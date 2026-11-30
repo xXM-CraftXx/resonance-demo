@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0a0c2a">
   <title>Resonance — Map Editor</title>
+  <!-- Nur im Dev-Modus (?dev in der Adresse, wie js/state.js); sonst sofort zurück zum Spiel -->
+  <script>if (!new URLSearchParams(location.search).has("dev")) location.replace("index.html");</script>
   <link rel="stylesheet" href="css/editor.css">
 </head>
 <body>

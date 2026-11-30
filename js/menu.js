@@ -27,7 +27,7 @@ export function drawMenu() {
     { label: "SPIELEN", action: openLevels },
     ...(DEV ? [                                                // nur im Dev-Modus (js/state.js)
       { label: "EIGENE SONGS", action: openSongs },
-      { label: "MAP EDITOR", action: () => { location.href = "editor.html"; } }
+      { label: "MAP EDITOR", action: () => { location.href = "editor.html?dev"; } }
     ] : []),
     { label: "EINSTELLUNGEN", action: openSettings },
     { label: "SYNCHRONISIEREN", action: startCalibration }
