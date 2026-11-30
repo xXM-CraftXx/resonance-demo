@@ -7,7 +7,7 @@ Stand: Demo-Build 0.9.0. Die Spiel-Noten stehen in `js/midi.js` (`NOTE`), Abschn
 
 ## Map-Editor (Dev-Modus)
 
-**MAP EDITOR** und **EIGENE SONGS** stehen nur im Dev-Modus im Hauptmenü: lokal (Five Server, localhost) automatisch, sonst einmal die Adresse mit `?dev` öffnen (aus: `?dev=0`). Alle Tastenkürzel zeigt im Editor der Knopf **?**.
+**MAP EDITOR** und **EIGENE SONGS** stehen nur im Dev-Modus im Hauptmenü: Spiel mit `?dev` in der Adresse öffnen, z. B. `http://127.0.0.1:5500/index.html?dev`. Ohne `?dev` sind sie ausgeblendet, auch lokal. Alle Tastenkürzel zeigt im Editor der Knopf **?**.
 
 - **Start**: Song laden (oder ins Fenster ziehen). Bei einer leeren Map erkennt **Beat-Sync** Tempo und Takt 1 automatisch und legt das Raster auf den Song; das Metronom läuft zum Prüfen mit. Korrekturen (÷ 2, × 2, Takt 1 um einen Schlag, ±10 ms) unter **SYNC**.
 - **Spuren**: jede Notenart hat ihre eigene Spur (F, J, X, Doppelturm D/F/J/K, Konter, Events, Doppelturm-Abschnitt, Stimmung, Blocktempo, Kamera). Der Typ für neue Noten wird links an der Spur gewählt (z. B. Klotz oder Splitter).

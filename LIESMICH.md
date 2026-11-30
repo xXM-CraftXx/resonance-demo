@@ -55,7 +55,7 @@ Die Pages-Seite ist öffentlich und der ausgelieferte Spielcode kann im Browser 
 | Startmenü | `js/menu.js` |
 | Eigene Songs (Tab im Hauptmenü, nur Dev-Modus) | `js/eigenesongs.js`; Noten-Belegung des MIDI in `js/midi.js` (`NOTE`) |
 | Map-Editor (nur Dev-Modus) | `editor.html`, `js/editor.js`, `js/editor-core.js` (Spuren, MIDI-Export, Beat-Sync, Lautheit), `css/editor.css`; Bedienung in `MIDI-REGELN.md` |
-| Dev-Modus an/aus | `DEV` in `js/state.js`: lokal automatisch an, sonst Adresse mit `?dev` öffnen (aus: `?dev=0`) |
+| Dev-Modus an/aus | `DEV` in `js/state.js`: nur an, wenn die Adresse `?dev` enthält (z. B. `index.html?dev`), auch lokal |
 | Level-Auswahl (Aufstiegs-Karte) | `js/levelkarte.js`, Vorschaubilder in `js/levelbild.js`, Reihenfolge und Boss in `js/levels.js` |
 | Ergebnis-Bildschirm nach dem Level, Rekorde, Baumgrenze | `js/results.js` |
 | Ebenen, Effekte, Regen, Blitze | `js/world.js` |

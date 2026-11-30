@@ -3,18 +3,10 @@
 /* Live-Vorschau im Map-Editor (editor.html → iframe index.html?editorPreview=1): nur das Spiel, gesteuert von der Timeline.
    Kein Hauptmenü, kein Pausenmenü, keine Ergebnisse, keine Eingaben. */
 export const EDITOR_PREVIEW = window.parent !== window && new URLSearchParams(location.search).has("editorPreview");
-/* Dev-Modus: Werkzeuge, die noch nicht für Spieler gedacht sind (z. B. «MAP EDITOR» im Hauptmenü).
-   An: lokal (localhost, 127.0.0.1, Five Server) oder einmal mit ?dev in der URL – das merkt sich der Browser. Aus: ?dev=0 */
-export const DEV = (() => {
-  const param = new URLSearchParams(location.search).get("dev");
-  try {
-    if (param === "0") localStorage.removeItem("resonance.dev");
-    else if (param !== null) localStorage.setItem("resonance.dev", "1");
-    if (param !== "0" && localStorage.getItem("resonance.dev") === "1") return true;
-  } catch { /* privat-Modus: nur die URL zählt */ }
-  if (param === "0") return false;
-  return param !== null || ["localhost", "127.0.0.1", "[::1]", ""].includes(location.hostname);
-})();
+/* Dev-Modus: Werkzeuge, die noch nicht für Spieler gedacht sind («EIGENE SONGS», «MAP EDITOR» im Hauptmenü).
+   Nur an, wenn die Adresse ?dev enthält (z. B. index.html?dev) – auch lokal nicht automatisch. */
+export const DEV = new URLSearchParams(location.search).has("dev");
+try { localStorage.removeItem("resonance.dev"); } catch { /* alter gemerkter Dev-Modus (bis 0.9.0) wird nicht mehr benutzt */ }
 export let frameNo = 0;                              // zählt die gezeichneten Bilder (main.js)
 export const nextFrame = () => { frameNo++; };
 export let state = "menu", run = null, message = "", endedAt = 0;
