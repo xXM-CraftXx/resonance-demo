@@ -1,0 +1,40 @@
+<EIGENE SOUNDS
+=============
+
+Ohne Dateien spielt das Game Platzhalter-Töne. Lege eine Datei mit passendem Namen
+in diesen Ordner (.wav, .ogg oder .mp3) und lade die Seite neu (F5).
+
+treffer_perfekt     Perfekter Treffer (kurz und hell); wird in der Kombo
+                    automatisch Stufe für Stufe höher abgespielt
+treffer_gut         Guter Treffer (kurz und dumpf)
+treffer_knapp       Knapper Treffer, zu früh oder zu spät
+kombo_1             Kombo 10 erreicht
+kombo_2             Kombo 25 erreicht
+kombo_3             Kombo 50 erreicht, danach alle 25 wieder
+kombo_ende          Kombo ab 10 geht verloren
+rush_start          Rush beginnt
+rush_ende           Rush endet
+rush_level1         Musikspur im Rush für Level 1 (rush_level2 für Level 2 usw.)
+
+Quicktime-Events (jede Aktion hat ihren eigenen Sound; bei einem perfekten Treffer
+kommt treffer_perfekt zusätzlich dazu):
+aktion_block        Angriff blocken
+aktion_halten       Blocken und gedrückt halten (Start)
+aktion_gehalten     bis zum Ende gehalten
+aktion_konter       Konter
+aktion_fangen       Turm auffangen
+aktion_zerschmettern  Zerschmettern
+aktion_finale       letzter Schlag gegen den Wächter
+aktion_finisher     Finisher losgelassen
+
+Musikspur: gleiches Tempo wie der Song und ab dem ersten Schlag sauber geschnitten.
+Entweder so lang wie der Song oder ein Loop aus ganzen Takten. Sie läuft über den
+Musik-Regler. Ohne Datei spielt ein Platzhalter (Schlagzeug, Bass und Akkorde, die
+Akkorde stehen pro Level in js/levels.js). Zusätzlich duckt sich der Song im Rush auf
+jeden Beat und bekommt mehr Bass: Werte rushPump, rushBass, rushVolume in js/config.js.
+
+Treffer-Sounds am besten unter 0.3 Sekunden und ohne Stille am Anfang,
+sonst wirken sie verspätet. Die Kombo-Stufen stehen in js/config.js (comboSteps).
+Die Stufen fürs Stapeln stehen bei perfectSteps (eigene Dateien werden dabei
+auch etwas kürzer, weil sie schneller laufen).
+Die Lautstärke regelt der Effekte-Regler in den Einstellungen.

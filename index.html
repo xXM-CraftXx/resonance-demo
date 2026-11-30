@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Resonance</title>
+  <link rel="icon" href="data:,">
+  <!-- Als App auf den Home-Bildschirm: startet im Vollbild ohne Adressleiste (iPhone: Teilen → Zum Home-Bildschirm) -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0a0c2a">
+  <link rel="apple-touch-icon" href="assets/app/symbol-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Resonance">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">{ "imports": { "three": "./lib/three/three.module.js" } }</script>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="world"></canvas>
+    <canvas id="fx"></canvas>
+    <canvas id="game" aria-label="Resonance, Rhythmusspiel"></canvas>
+    <!-- HTML-Menüs (js/menuhtml.js, Aussehen in css/style.css) -->
+    <div id="menu" hidden></div>
+  </div>
+  <!-- Ladebildschirm beim Öffnen: sofort da, verschwindet, sobald das Spiel bereit ist (js/main.js) -->
+  <div id="boot" aria-label="Resonance wird geladen">
+    <div class="ringe"><i></i><i></i><i></i></div>
+    <div class="titel">RESONANCE</div>
+    <div class="strich"><b></b></div>
+  </div>
+  <!-- Handy hochkant: Hinweis zum Drehen (css/style.css) -->
+  <div id="drehen">HANDY QUER HALTEN</div>
+  <input type="file" id="file" multiple accept=".ogg,.wav,.mp3,.flac,.m4a,.mid,.midi,.png,audio/*">
+  <div id="hinweis" hidden>
+    Das Game braucht einen lokalen Server.<br>
+    Starte es in VS Code mit <b>Five Server</b> oder <b>«Go Live»</b> (siehe LIESMICH.md).
+  </div>
+  <script>if (location.protocol === "file:") { document.getElementById("hinweis").hidden = false; document.getElementById("boot").remove(); }</script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

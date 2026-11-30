@@ -1,0 +1,675 @@
+/* Schriften (SIL Open Font License): Exo 2 für alles, Jura nur für den Titel. Lizenzen in assets/fonts/ */
+@font-face {
+  font-family: "Exo 2";
+  font-weight: 100 900;
+  src: url("../assets/fonts/exo2.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Jura";
+  font-weight: 700;
+  src: url("../assets/fonts/jura-700.woff2") format("woff2");
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+}
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Exo 2", sans-serif;
+  color: #fff;
+}
+
+/* Drei Ebenen übereinander: Welt, Pixel-Effekte, Anzeigen */
+#stage {
+  position: relative;
+}
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  user-select: none;
+}
+#fx {
+  image-rendering: pixelated;
+}
+input {
+  display: none;
+}
+
+/* Hinweis, falls index.html per Doppelklick geöffnet wird */
+#hinweis {
+  position: absolute;
+  max-width: 28rem;
+  padding: 1.5rem;
+  border: 1px solid #6f827c;
+  background: #08100f;
+  line-height: 1.5;
+}
+#hinweis[hidden] {
+  display: none;
+}
+
+/* Ladebildschirm beim Öffnen: Nachtblau wie die Menüs, Titel, sich ausbreitende Resonanz-Ringe, ein wandernder Strich */
+#boot {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(
+    ellipse at center,
+    #122040 0%,
+    #0c162e 60%,
+    #050914 100%
+  );
+  transition: opacity 0.9s ease;
+}
+#boot.weg {
+  opacity: 0;
+  pointer-events: none;
+}
+#boot .titel {
+  position: relative;
+  font-family: "Jura", "Exo 2", sans-serif;
+  font-weight: 700;
+  font-size: clamp(28px, 6vw, 72px);
+  color: #f2f5fb;
+  letter-spacing: 0.45em;
+  padding-left: 0.45em;
+  text-shadow: 0 0 18px rgba(190, 220, 255, 0.55);
+  opacity: 0;
+  animation: boot-titel 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s forwards;
+}
+#boot .strich {
+  position: relative;
+  width: clamp(80px, 12vw, 160px);
+  height: 1px;
+  margin-top: 2.2em;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+  opacity: 0;
+  animation: boot-ein 0.6s ease 0.7s forwards;
+}
+#boot .strich b {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20%;
+  height: 100%;
+  background: #fff;
+  animation: boot-strich 1.4s ease-in-out infinite alternate;
+}
+#boot .ringe {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+#boot .ringe i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 60vmin;
+  height: 60vmin;
+  margin: -30vmin 0 0 -30vmin;
+  border-radius: 50%;
+  border: 1px solid rgba(200, 225, 255, 0.5);
+  opacity: 0;
+  transform: scale(0.15);
+  animation: boot-ring 3.6s ease-out infinite;
+}
+#boot .ringe i:nth-child(2) {
+  animation-delay: 1.2s;
+}
+#boot .ringe i:nth-child(3) {
+  animation-delay: 2.4s;
+}
+@keyframes boot-titel {
+  from {
+    opacity: 0;
+    letter-spacing: 0.7em;
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0.45em;
+    filter: blur(0);
+  }
+}
+@keyframes boot-ein {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes boot-strich {
+  from {
+    left: 0;
+  }
+  to {
+    left: 80%;
+  }
+}
+@keyframes boot-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  15% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #boot * {
+    animation-duration: 0.01s !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Handy hochkant: das Spiel ist im Querformat gebaut */
+#drehen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  align-items: center;
+  justify-content: center;
+  background: #0a0c2a;
+  font-family: "Exo 2", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  font-size: 14px;
+  color: #f2f5fb;
+  text-align: center;
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  #drehen {
+    display: flex;
+  }
+}
+html,
+body {
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* ================= Farben (gelten auch für die gezeichneten Menüs, js/ui.js liest sie hier) ================= */
+:root {
+  --ink: #f2f5fb; /* Text */
+  --muted: rgba(226, 234, 250, 0.55); /* Hinweise, Werte */
+  --line: rgba(200, 218, 255, 0.32); /* dünne Linien */
+  --strong: rgba(225, 235, 255, 0.8);
+  --accent: #ffffff; /* Auswahl */
+  --dark: #0c1530; /* Schrift auf dem weissen Auswahl-Balken */
+}
+
+/* ================= HTML-Menüs (js/menuhtml.js) =================
+   Alle Masse in Spiel-Einheiten: var(--u) = Bildhöhe / 180. Hier ändern = alle HTML-Menüs ändern sich.
+   Die gewählte Zeile ist ein weisser Balken mit ausgestanzter Schrift: mix-blend-mode: screen
+   (Weiss bleibt weiss, Schwarz wird durchsichtig, man sieht den Hintergrund durch die Schrift). */
+#menu {
+  --zeile: 11;
+  --balken: 8.4;
+  --gross: 5.25;
+  --wert: 4.73;
+  --titel: 8.6;
+  --rand: 2.4;
+  --breite: 180;
+  position: absolute;
+  inset: 0;
+  pointer-events: none; /* kein z-index: sonst wirkt das Ausstanzen (mix-blend-mode) nicht auf das Spielbild */
+  font-family: "Exo 2", sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ink);
+  -webkit-user-select: none;
+  user-select: none;
+}
+#menu[hidden] {
+  display: none;
+}
+#menu .seite {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: calc(var(--u) * 12);
+}
+#menu .titel {
+  margin: 0 0 calc(var(--u) * 6);
+  font-size: calc(var(--u) * var(--titel));
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+  line-height: 1;
+}
+#menu .liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: calc(var(--u) * var(--breite));
+}
+#menu .liste.schmal {
+  width: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+} /* nur Bezeichnungen: mittig */
+#menu .zeile {
+  position: relative;
+  height: calc(var(--u) * var(--zeile));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 calc(var(--u) * var(--rand));
+  font-size: calc(var(--u) * var(--gross));
+  letter-spacing: 0.16em;
+  line-height: 1;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#menu .zeile.aus {
+  color: var(--muted);
+  cursor: default;
+}
+#menu .wert,
+#menu .zahl {
+  font-size: calc(var(--u) * var(--wert));
+  color: var(--muted);
+}
+/* Auswahl: weisser Balken (ganze Zeile bei Zeilen mit Wert, sonst nur um die Bezeichnung), Inhalt schwarz = ausgestanzt */
+#menu .zeile.aktiv {
+  mix-blend-mode: screen;
+  color: #000;
+}
+#menu .zeile.aktiv .wert,
+#menu .zeile.aktiv .zahl {
+  color: #000;
+}
+#menu .zeile.voll.aktiv::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u) * (var(--zeile) - var(--balken)) / 2);
+  bottom: calc(var(--u) * (var(--zeile) - var(--balken)) / 2);
+  background: #fff;
+  z-index: -1;
+}
+#menu .zeile.nur-text .bez {
+  padding: calc(var(--u) * (var(--balken) - var(--gross)) / 2 + 0px)
+    calc(var(--u) * var(--rand));
+  margin: 0 calc(var(--u) * var(--rand) * -1);
+}
+#menu .zeile.nur-text.aktiv .bez {
+  background: #fff;
+}
+#menu .zeile .bez {
+  position: relative;
+}
+/* Regler und Auswahl rechts */
+#menu .regler,
+#menu .auswahl {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+#menu .zahl {
+  margin-right: calc(var(--u) * 4);
+}
+#menu .balken {
+  position: relative;
+  width: calc(var(--u) * 46);
+  height: calc(var(--u) * 2.2);
+  background: rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+}
+#menu .zeile.aktiv .balken {
+  background: transparent;
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.5) #000;
+}
+#menu .fuell {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: currentColor;
+}
+#menu .auswahl .text {
+  width: calc(var(--u) * 46);
+  text-align: center;
+}
+#menu .pfeil {
+  width: calc(var(--u) * 5);
+  height: calc(var(--u) * 8);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#menu .pfeil::after {
+  content: "";
+  width: calc(var(--u) * 1.6);
+  height: calc(var(--u) * 2.6);
+  background: currentColor;
+  clip-path: polygon(100% 50%, 0 0, 0 100%);
+}
+#menu .pfeil.links::after {
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
+#menu .info {
+  margin: calc(var(--u) * 6) 0 0;
+  font-size: calc(var(--u) * 4.5);
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+#menu .notiz {
+  white-space: pre-line;
+  text-align: center;
+  line-height: 1.5;
+  margin: calc(var(--u) * 3) 0 0;
+  font-size: calc(var(--u) * 4.5);
+  letter-spacing: 0.16em;
+  padding-left: 0.16em;
+  color: var(--accent);
+} /* Meldung der Seite (z. B. «SONG HINZUGEFÜGT») */
+/* Lange Listen (z. B. eigene Songs): höchstens 6 Zeilen, der Rest scrollt (ohne sichtbaren Balken) */
+#menu .liste.lang {
+  position: relative;
+  max-height: calc(var(--u) * var(--zeile) * 6);
+  overflow-y: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+#menu .liste.lang::-webkit-scrollbar {
+  display: none;
+}
+/* Fusszeile: Tasten-Kappen (Tastatur), runde Knöpfe (Controller), Knöpfe zum Antippen (Handy) */
+#menu .fuss {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--u) * 10.2);
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--u) * 10);
+}
+#menu .hinweis {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+  font: inherit;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: calc(var(--u) * 3.75);
+  letter-spacing: 0.16em;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#menu span.hinweis {
+  cursor: default;
+}
+#menu .kappe {
+  min-width: calc(var(--u) * 5.2);
+  height: calc(var(--u) * 5.2);
+  padding: 0 calc(var(--u) * 1.4);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  color: #000;
+  mix-blend-mode: screen;
+  border-radius: calc(var(--u) * 1.1);
+  font-size: calc(var(--u) * 2.1);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+}
+body.pad #menu .kappe {
+  border-radius: calc(var(--u) * 2.6);
+}
+/* Handy: grössere Zeilen, Pfeile und Knöpfe */
+body.touch #menu {
+  --zeile: 18;
+  --balken: 14;
+  --gross: 7.9;
+  --wert: 7.1;
+  --titel: 10.1;
+  --rand: 4;
+  --breite: 240;
+}
+body.touch #menu .pfeil {
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 18);
+}
+body.touch #menu .pfeil::after {
+  width: calc(var(--u) * 3);
+  height: calc(var(--u) * 5);
+}
+body.touch #menu .fuss {
+  bottom: calc(var(--u) * 6);
+  gap: calc(var(--u) * 8);
+}
+body.touch #menu .hinweis {
+  height: calc(var(--u) * 17);
+  padding: 0 calc(var(--u) * 10);
+  font-size: calc(var(--u) * 6);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.6) var(--strong);
+  border-radius: calc(var(--u) * 2);
+}
+
+/* ---------- Level-Karte: Info-Karte rechts (js/levelkarte.js) ---------- */
+#menu .levelkarte {
+  position: absolute;
+  inset: 0;
+}
+#menu .karte {
+  position: absolute;
+  left: calc((var(--m, 0) + 196) * var(--u));
+  top: calc(var(--u) * 26);
+  width: calc(var(--u) * 112);
+  box-sizing: border-box;
+  padding: calc(var(--u) * 4);
+  background: rgba(8, 12, 30, 0.78);
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.6) var(--line);
+}
+#menu .karte .bild {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  image-rendering: pixelated;
+}
+#menu .karte .kopf {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 4);
+  margin-top: calc(var(--u) * 5);
+}
+#menu .karte .nummer {
+  width: calc(var(--u) * 8);
+  height: calc(var(--u) * 8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  color: #000;
+  mix-blend-mode: screen;
+  border-radius: calc(var(--u) * 1.4);
+  font-size: calc(var(--u) * 4.1);
+  font-weight: 900;
+}
+#menu .karte .name {
+  font-size: calc(var(--u) * 5.6);
+  letter-spacing: 0.18em;
+}
+#menu .karte .beschreibung {
+  margin: calc(var(--u) * 2.5) 0 calc(var(--u) * 5);
+  font-size: calc(var(--u) * 3.15);
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+#menu .karte .wert-zeile {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: calc(var(--u) * 10);
+  border-bottom: calc(var(--u) * 0.3) solid rgba(200, 218, 255, 0.14);
+}
+#menu .karte .wert-zeile .bez {
+  font-size: calc(var(--u) * 3.4);
+  letter-spacing: 0.18em;
+  color: var(--muted);
+}
+#menu .karte .wert-zeile .wert {
+  font-size: calc(var(--u) * 4.5);
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+#menu .karte .wert-zeile:first-of-type .wert {
+  font-size: calc(var(--u) * 6);
+  font-weight: 900;
+}
+#menu .levelkarte .meldung {
+  position: absolute;
+  left: calc((var(--m, 0) + 196) * var(--u));
+  width: calc(var(--u) * 112);
+  top: calc(var(--u) * 152);
+  margin: 0;
+  font-size: calc(var(--u) * 3.4);
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  text-align: center;
+}
+#menu .levelkarte .fuss {
+  bottom: calc(var(--u) * 6.8);
+}
+body.touch #menu .levelkarte .fuss {
+  bottom: calc(var(--u) * 4);
+}
+
+/* Sperrung ausgleichen: letter-spacing hängt auch nach dem letzten Buchstaben Abstand an.
+   Ohne Ausgleich steht rechts mehr Platz als links und mittige Texte rutschen nach links. */
+#menu .zeile.nur-text .bez {
+  padding-right: calc(var(--u) * var(--rand) - 0.16em);
+}
+#menu .zeile.voll .wert,
+#menu .zeile.voll .zahl {
+  margin-right: -0.16em;
+}
+#menu .auswahl .text,
+#menu .info {
+  padding-left: 0.16em;
+}
+#menu .kappe {
+  padding-left: calc(var(--u) * 1.4 + 0.1em);
+}
+#menu .hinweis .was {
+  margin-right: -0.16em;
+}
+body.touch #menu .hinweis {
+  padding-right: calc(var(--u) * 10 - 0.16em);
+}
+#menu .karte .name {
+  margin-right: -0.18em;
+}
+
+/* ================= Absturz: Fehlerprotokoll (js/crashlog.js) ================= */
+#absturz {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  box-sizing: border-box;
+  background: rgba(5, 8, 20, 0.94);
+  color: var(--ink);
+  font-family: "Exo 2", sans-serif;
+}
+#absturz h1 {
+  margin: 0;
+  font-size: clamp(22px, 4vw, 40px);
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+  color: #ff6b7d;
+}
+#absturz .fehler {
+  margin: 0;
+  font-size: clamp(14px, 2vw, 20px);
+  font-weight: 700;
+  text-align: center;
+}
+#absturz .wo {
+  margin: 0;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+#absturz pre {
+  width: min(900px, 100%);
+  max-height: 45vh;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  font:
+    12px/1.45 ui-monospace,
+    Consolas,
+    monospace;
+  color: #cfd8ee;
+  white-space: pre-wrap;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#absturz .knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+#absturz button {
+  font:
+    700 14px "Exo 2",
+    sans-serif;
+  letter-spacing: 0.16em;
+  padding: 10px 16px;
+  background: #fff;
+  color: #000;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+#absturz button:hover {
+  background: #cfd8ee;
+}

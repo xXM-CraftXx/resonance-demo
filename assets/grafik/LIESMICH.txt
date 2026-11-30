@@ -1,0 +1,44 @@
+GRAFIK-VORLAGEN  (Resonance)
+
+So gehts: Vorlage aus assets/vorlagen/ nach assets/grafik/ KOPIEREN, dort übermalen,
+Dateinamen behalten, Seite neu laden (F5). Was in assets/grafik/ liegt, benutzt das Game.
+Zurück zum Platzhalter: Datei aus assets/grafik/ entfernen.
+
+EBENEN, von hinten nach vorne
+Datei              Grösse     Inhalt
+himmel.png         320 x 180  Himmel, ganz hinten, ohne Transparenz
+berge.png          320 x 120  Berge
+wald_hinten.png    320 x 120  ferner Wald
+wald_mitte.png     320 x 140  naher Wald, Mitte niedrig halten (dort steht der Turm)
+inseln.png         320 x 360  schwebende Inseln, wiederholt sich nach oben und unten
+boden.png          320 x 64   Boden, die Standfläche liegt 8 Pixel unter der Oberkante
+vordergrund.png    320 x 180  Pflanzen in den unteren Ecken, Mitte frei lassen
+
+OBJEKTE
+sockel.png          80 x 16   Plattform unter dem Turm
+normal.png          48 x 16   normaler Klotz (gilt für links und rechts)
+hold.png            48 x 16   Halte-Klotz (beim Wachsen bleiben die oberen 4 und unteren 5
+                              Pixelzeilen scharf, die Zeilen dazwischen werden gestreckt)
+destroy.png         48 x 16   Zerstör-Klotz
+splitter.png        24 x 16   halber Klotz (links, rechts und der ganze Doppelturm)
+waechter.png        96 x 96   Gegner im Quicktime-Event (Level 1)
+boss.png            96 x 96   Körper des Bosses (Level 2), auch seine Silhouette
+fluegel.png         96 x 64   rechter Flügel, die Ansatzstelle ist am linken Rand
+angriff.png         24 x 24   Geschoss von Wächter und Boss
+kristall.png        48 x 16   Neon-Klotz im Rush (auch Halte-Klotz, Ränder wie hold.png)
+kristall_halb.png   24 x 16   halber Neon-Klotz im Rush
+leuchtbaum.png      48 x 96   leuchtender Baum im Rush (wird zusätzlich als Lichtschein darüber gelegt)
+leiterbahn.png     160 x 24   Leiterbahnen am Boden im Rush, links ist innen (links wird gespiegelt)
+rune.png            24 x 32   Cyber-Markierung im Rush, leuchtet im Takt
+ring.png           128 x 128  Ringe im Hintergrund und um den Wächter, drehen sich
+stein.png           48 x 48   schwebende Steine, reagieren auf F und J
+echo.png            24 x 24   Tutorial: das schwebende Licht, das im Training Kugeln wirft
+
+REGELN
+- Der linke Flügel entsteht automatisch durch Spiegeln.
+- Level 2 färbt nur die Platzhalter ein, deine Bilder bleiben unverändert.
+- Transparenter Hintergrund bei allem ausser himmel.png.
+- Die angegebene Grösse einhalten, sonst werden Objekte verzerrt.
+- Die Ebenen werden links und rechts gespiegelt fortgesetzt.
+- Bei boden, berge und Wald wird die unterste Pixelzeile nach unten weitergezogen.
+- Eigene Klötze werden ohne Tastenbeschriftung angezeigt.

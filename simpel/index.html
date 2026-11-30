@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stapel-Rhythmus</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <!-- Spielfeld: füllt das ganze Fenster -->
+    <div id="playground">
+      <!-- Die Welt: Landschaft und Turm. Sie wird nach unten geschoben, wenn der Turm wächst. -->
+      <div id="welt">
+        <div class="ebene" id="berge"></div>
+        <div class="ebene" id="waldHinten"></div>
+        <div class="ebene" id="waldMitte"></div>
+        <div class="ebene" id="boden"></div>
+
+        <!-- Der Turm steht in der Mitte auf dem Sockel -->
+        <div id="turm">
+          <img id="sockel" src="assets/sockel.png" alt="" />
+        </div>
+
+        <div class="ebene" id="vordergrundLinks"></div>
+        <div class="ebene" id="vordergrundRechts"></div>
+      </div>
+
+      <!-- Drei Spuren: F links, Leertaste in der Mitte, J rechts -->
+      <div id="spuren">
+        <div class="bahn" id="bahn-f"><div class="taste">F</div></div>
+        <div class="bahn" id="bahn-x"><div class="taste breit">LEER</div></div>
+        <div class="bahn" id="bahn-j"><div class="taste">J</div></div>
+
+        <!-- Zielzonen: gross = GUT, klein = PERFEKT -->
+        <div id="zoneGut"></div>
+        <div id="zonePerfekt"></div>
+
+        <!-- Wer diese Linie berührt, wurde verpasst -->
+        <div id="verpasstLinie"></div>
+
+        <!-- Meldung: PERFEKT, GUT, VERPASST ... -->
+        <div id="meldung"></div>
+      </div>
+
+      <!-- Anzeige oben -->
+      <div id="anzeige">
+        <div id="punkteText">PUNKTE 0</div>
+        <div id="comboText">COMBO 0</div>
+        <div id="turmText">TURM 0</div>
+      </div>
+
+      <!-- Rotes Aufblinken bei Fehlern -->
+      <div id="blitzEbene"></div>
+
+      <!-- Titelbildschirm -->
+      <div class="bildschirm" id="titelBildschirm">
+        <div class="logoTurm">
+          <img class="logoKlotz k1" src="assets/normal.png" alt="" />
+          <img class="logoKlotz k2" src="assets/normal.png" alt="" />
+          <img class="logoKlotz k3" src="assets/normal.png" alt="" />
+          <img class="logoSockel" src="assets/sockel.png" alt="" />
+        </div>
+        <h1>STAPEL-RHYTHMUS</h1>
+        <p class="untertitel">Bau deinen Turm im Takt der Musik</p>
+
+        <div class="panel">
+          <div class="levelKarte">
+            <span class="levelNummer">LEVEL 1</span>
+            <span class="levelName">WURZELWALD</span>
+            <span class="levelInfo">100 BPM</span>
+          </div>
+
+          <div class="steuerung">
+            <div><span class="kappe">F</span> linke Spur</div>
+            <div><span class="kappe breit">LEERTASTE</span> Zerstör-Klotz</div>
+            <div><span class="kappe">J</span> rechte Spur</div>
+          </div>
+
+          <p class="regel">Drück die Taste, wenn der Klotz in der Zielzone ist. Fehler kosten Klötze!</p>
+
+          <button id="startKnopf">START</button>
+        </div>
+      </div>
+
+      <!-- Endbildschirm -->
+      <div class="bildschirm" id="endBildschirm">
+        <div class="panel">
+          <p class="endTitel">LEVEL GESCHAFFT</p>
+          <p id="endRang">-</p>
+          <p id="endPunkte">PUNKTE 0</p>
+          <p id="endDetails"></p>
+          <button id="nochmalKnopf">NOCHMAL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Offizielles Kurs-Framework (setPosition, moveElement, isColliding ...) -->
+    <!-- Kopie von https://bbz-biel-informatik.github.io/288-javascript/game-framework/bbzgame.js -->
+    <script src="./bbzgame.js"></script>
+    <!-- Unser Spiel -->
+    <script src="./script.js"></script>
+  </body>
+</html>
