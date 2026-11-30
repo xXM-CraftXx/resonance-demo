@@ -1,6 +1,6 @@
 /* ================= EINSTELLUNGEN: Timing, Fehlerkosten, Auflösung, Ränge ================= */
 export const CFG = {
-  version: "Demo-Build 0.7.0",                  // steht oben rechts in den Menüs; bei jeder verteilten Demo erhöhen
+  version: "Demo-Build 0.8.0",                  // steht oben rechts in den Menüs; bei jeder verteilten Demo erhöhen
   perfect: 0.050, good: 0.100, window: 0.160,   // Sekunden
   release: 0.200,                               // Toleranz beim Loslassen (Finisher)
   approach: 1.4,                                // so lange ist ein Klotz oder Angriff unterwegs

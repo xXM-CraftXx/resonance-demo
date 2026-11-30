@@ -1,7 +1,24 @@
 # MIDI-Regelblatt – Charts für Resonance
 
 So baust du in FL Studio (oder einem anderen Programm) ein MIDI, das Resonance als Level lesen kann.
-Stand: Demo-Build 0.7.0. Die Belegung steht im Code in `js/midi.js` (`NOTE`).
+Stand: Demo-Build 0.7.0. Die Spiel-Noten stehen in `js/midi.js` (`NOTE`), Abschnitts-Steuerungen in `CHART_SETTINGS`.
+
+---
+
+## Beatmap-Editor
+
+Im Hauptmenü **MAP EDITOR** öffnen. Dort kannst du eine neue Map anlegen oder ein bestehendes MIDI und den Song getrennt laden. Im Raster Noten anklicken, ziehen oder ihre Startzeit und Länge im Inspektor anpassen. Mit **MIDI EXPORTIEREN** bleibt die Map im kompatiblen MIDI-Format.
+
+- **Leertaste**: Song abspielen/pausieren.
+- **Leertaste + Ziehen**, **Mittelklick + Ziehen** oder **Rechtsklick + Ziehen**: Timeline verschieben.
+- **Alt + Mausrad**: Timeline am Mauszeiger zoomen.
+- **Playhead ziehen**: Songposition auf der Wellenform oder Zeitachse scrubben.
+- **Shift + Playhead ziehen**: langsamer und präziser scrubben.
+- **SHORTCUTS**: Übersicht aller Tastenkürzel im Editor.
+- **Raster**: bestimmt, worauf neue Noten und verschobene Noten einrasten.
+- **Blocktempo**: Abschnitt auswählen und den Wert direkt im Inspektor setzen.
+- **Vorschau → IM SPIEL TESTEN**: startet die Map ab Songanfang zum manuellen Spielen. **LIVE-VORSCHAU** zeigt die aktuelle Beatmap automatisch; Play/Pause und Scrubbing steuern Spiel und Playhead synchron. Bei Änderungen bleibt die Songposition erhalten, der Song wird nicht erneut decodiert.
+- **Strg/Cmd+Z**: rückgängig; **Entf**: ausgewählte Note löschen.
 
 ---
 
@@ -17,7 +34,7 @@ Stand: Demo-Build 0.7.0. Die Belegung steht im Code in `js/midi.js` (`NOTE`).
 Es gibt zwei Arten von Noten:
 
 - **Spiel-Noten**: Das ist ein Klotz oder Angriff, den man trifft. Die **Länge zählt nur bei Halte-Noten**.
-- **Abschnitts-Noten** (Events, Doppelturm, Kamera, Teaser): **Die Länge ist der Abschnitt.** Ziehe sie über den ganzen Bereich, in dem das passieren soll.
+- **Abschnitts-Noten** (Events, Doppelturm, Kamera, Tempo, Teaser): **Die Länge ist der Abschnitt.** Ziehe sie über den ganzen Bereich, in dem das passieren soll.
 
 > ⚠ Häufigster Fehler: Abschnitts-Noten nur antippen. Dann dauert das Event 0,1 Sekunden, und keine Note liegt darin.
 
@@ -93,7 +110,35 @@ Beide sind Abschnitts-Noten. Ohne sie bleibt die Kamera ruhig, in Events ist sie
 
 ---
 
-## 6. Teaser: Boss-Vorzeichen (optional, rein optisch)
+## 6. Beatmap-Steuerung: Tempo und Kamera pro Abschnitt (optional)
+
+Diese Abschnitts-Noten werden direkt in der Beatmap gesetzt. Ihre **Länge bestimmt den Abschnitt**; danach gelten wieder die Standardwerte. So kann der Map-Creator schnelle Songteile anpassen, ohne das Treffer-Timing oder Songtempo zu verändern.
+
+**Blocktempo** – ein höherer Wert verkürzt die sichtbare Flugzeit: Die Klötze erscheinen später, fliegen schneller und überlappen dadurch weniger. Trefferzeit und Songtempo bleiben unverändert.
+
+| Note | MIDI | Tempo |
+| --- | --- | --- |
+| **F7** | 89 | Eigener Wert über Velocity (siehe unten) |
+| **F#7** | 90 | 1,25× |
+| **G7** | 91 | 1,5× |
+| **G#7** | 92 | 1,75× |
+| **A7** | 93 | 2,0× |
+
+Bei **F7** entspricht Velocity 100 dem Standardtempo 1,0×. Jede Velocity-Stufe darüber erhöht das Tempo um 0,1× (z. B. Velocity 115 = 2,5×; maximal Velocity 127 = 3,7×). Werte unter 100 bleiben bei 1,0×. So lässt sich das Tempo pro Abschnitt fein einstellen.
+
+**Kamera-Abstand** – höhere Werte zoomen weiter heraus:
+
+| Note | MIDI | Abstand |
+| --- | --- | --- |
+| **A#7** | 94 | 1,0× (Standard) |
+| **B7** | 95 | 1,15× |
+| **C8** | 96 | 1,3× |
+| **C#8** | 97 | 1,45× |
+| **D8** | 98 | 1,6× |
+
+Die Abschnitte für Blocktempo und Kamera dürfen gleichzeitig aktiv sein. Abschnitte derselben Art sollen sich nicht überlappen. Ohne solche Noten bleibt das bisherige Verhalten erhalten.
+
+## 7. Teaser: Boss-Vorzeichen (optional, rein optisch)
 
 | Note | MIDI | Bedeutung |
 | --- | --- | --- |
@@ -107,10 +152,11 @@ Auch das sind Abschnitts-Noten: Die Länge bestimmt, wie lange die Animation dau
 
 ---
 
-## 7. Checkliste vor dem Export
+## 8. Checkliste vor dem Export
 
 - [ ] Die Spur heisst «Chart», C5 = 60.
-- [ ] Alle Abschnitts-Noten (Events, B5, G5/A5, Teaser) über den ganzen Abschnitt gezogen.
+- [ ] Alle Abschnitts-Noten (Events, B5, G5/A5, Teaser, Tempo und Kamera) über den ganzen Abschnitt gezogen; Velocity auf F7 passend zum gewünschten Blocktempo setzen.
+- [ ] Tempo- und Kamera-Abschnitte derselben Art überlappen sich nicht.
 - [ ] In jedem Event liegen Spiel-Noten.
 - [ ] C6 bis F6 nur im B5-Abschnitt.
 - [ ] Konter nur in Boss-Events (F#5, A#5, F#6).

@@ -28,32 +28,63 @@ export function clearMeshes() {
   for (const f of run.tumble) if (f.shot) world.removeShot(f.mesh); else world.clear([f.mesh]);
   world.reset(); clearImpact();
 }
-export function start(level) {
+export function start(level, { preview = false, immediate = false, offset = 0, paused = false } = {}) {
   trail("start: " + level.name + " (" + level.notes.length + " Noten, " + level.events.length + " Events, " + (level.duals || []).length + " Doppelturm)");
   setView(null);                                        // offenes Menü (z. B. Level wählen) schliessen
   initAudio(); stopAudio(); clearMeshes();
   world.setTheme(level.theme);
   newBus();
   const spb = 60 / level.bpm;
-  const startAt = AC.currentTime + 0.15 + Math.max(2.4, 4 * spb);
+  offset = immediate ? Math.max(0, Math.min(level.buffer.duration + (level.audioDelay || 0), Number(offset) || 0)) : 0;
+  const startAt = immediate ? AC.currentTime - offset : AC.currentTime + 0.15 + Math.max(2.4, 4 * spb);
   const fresh = list => (list || []).map(x => ({ ...x, begun: false, ended: false, shown: false }));
-  const notes = level.notes.map(n => ({ ...n, done: false })), events = fresh(level.events);
-  for (const n of notes) { n.ev = events.find(e => n.t >= e.start - 0.001 && n.t <= e.end + 0.001) || null; n.qte = !!n.ev; }
+  const notes = level.notes.map(n => ({ ...n, done: false })).sort((a, b) => a.t - b.t);
+  const events = fresh(level.events).sort((a, b) => a.start - b.start);
+  let eventIndex = 0, activeEvents = [];
+  for (const n of notes) {
+    while (eventIndex < events.length && events[eventIndex].start <= n.t + 0.001) activeEvents.push(events[eventIndex++]);
+    activeEvents = activeEvents.filter(e => e.end >= n.t - 0.001);
+    n.ev = activeEvents.find(e => n.t <= e.end + 0.001) || null;
+    n.qte = !!n.ev;
+  }
   let open = null;                                      // je zwei Splitter bilden eine Etage
   for (const n of notes) if (n.split) {
     if (open && open.k !== n.k && n.t - open.t <= spb * 1.01) { n.pair = open.pair; open = null; } else { n.pair = { floor: null }; open = n; }
   }
   const last = notes.reduce((m, n) => Math.max(m, n.t + n.dur), 0);
-  setRun({ level, spb, startAt, notes, events, duals: fresh(level.duals), teasers: fresh(level.teasers), stacks: [[]], holds: [],
+  setRun({ level, preview, spb, startAt, notes, events, duals: fresh(level.duals), teasers: fresh(level.teasers), stacks: [[]], holds: [],
           score: 0, shown: 0, combo: 0, charge: 0, rush: null, streak: 0, collapse: null, dead: false, best: 0, perfect: 0, hits: 0, now: -4, endAt: Math.max(last + 2.5, level.end || 0), errs: [], counters: [],
           energy: 0.15, beaten: new Set(), lean: 0, tiltTower: 1, blast: null, won: null, finisherHit: false, cut: false, sky: 0, hurt: 0, spark: 0, phrase: -1,
+          previewCursor: 0, previewReleases: [], previewHeldCounts: Object.create(null), previewSeeking: false,
           tumble: [], wob: { x: 0, v: 0, tower: 0 }, stagger: 0, dim: 0 });
-  playSong(level.buffer, startAt);
-  for (let i = 4; i >= 1; i--) if (startAt - i * spb > AC.currentTime) tone(startAt - i * spb, "square", 880, 0.05, 0.08);
+  for (const key in held) held[key] = false;
+  playSong(level.buffer, startAt, offset, level.gainDb || 0, level.audioDelay || 0);
+  if (!immediate) for (let i = 4; i >= 1; i--) if (startAt - i * spb > AC.currentTime) tone(startAt - i * spb, "square", 880, 0.05, 0.08);
   syncClock();
   effects.popup = null; effects.shake = 0; effects.flash.v = 0; effects.marks = []; effects.coins = []; effects.spores = []; effects.banner = null; effects.rings = []; effects.edge = 0; effects.stopUntil = 0; setMessage("");
   loadSounds(); clearSlashes();
+  run.now = immediate ? offset : -4;
   setState("play");
+  if (preview && immediate && offset > 0) {
+    run.previewSeeking = true;
+    const times = new Set([0, offset]);
+    const include = time => { if (time >= 0 && time <= offset) times.add(time); };
+    for (const n of notes) { include(n.t); include(n.t + n.dur); }
+    for (const e of events) { include(e.start); include(e.end); include(e.start + 0.3); include(e.start + 0.9); }
+    for (const d of run.duals) { include(d.start); include(d.end); }
+    for (const x of run.teasers) { include(x.start); include((x.start + x.end) / 2); include(x.end); }
+    for (const time of [...times].sort((a, b) => a - b)) {
+      run.now = time;
+      advance(time);
+      updateHolds(time);
+    }
+    run.previewSeeking = false;
+    run.now = offset;
+    effects.popup = null; effects.shake = 0; effects.flash.v = 0; effects.marks = []; effects.coins = [];
+    effects.spores = []; effects.banner = null; effects.rings = []; effects.edge = 0; effects.stopUntil = 0;
+    clearImpact(); clearSlashes();
+  }
+  if (paused) { setState("pause"); AC.suspend(); }
 }
 export function say(str) { effects.popup = { str, life: 0.6 }; }
 export function loseBlocks(count, tower = 0, dir = 0) {   // dir: Schlagrichtung (-1 links, 1 rechts), die Klötze fliegen dorthin
@@ -115,8 +146,10 @@ export function splitTowers(d) {
   }
   d.base = a.length;
   run.stacks = [a, b];
-  for (let i = Math.max(0, a.length - 10); i < a.length; i += 2) world.burst(a[i].mesh.position, "#d9d2ff", 8, 12);
-  effects.flash = { v: 1, c: "#ffffff" }; effects.shake = 0.8; boomSound(0.3);
+  if (!run.previewSeeking) {
+    for (let i = Math.max(0, a.length - 10); i < a.length; i += 2) world.burst(a[i].mesh.position, "#d9d2ff", 8, 12);
+    effects.flash = { v: 1, c: "#ffffff" }; effects.shake = 0.8; boomSound(0.3);
+  }
 }
 export function mergeTowers(d) {
   if (run.stacks.length < 2) return;
@@ -131,8 +164,10 @@ export function mergeTowers(d) {
     if (shiny) shine(f, ["F", "J"]);
   }
   run.stacks = [merged]; run.holds = [];
-  for (let i = 0; i < 5; i++) world.burst(new Vector3(0, slotCenter(Math.max(0, floors(merged) - 1 - i * 2)), 0.5), "#ffffff", 16, 14);
-  effects.flash = { v: 1, c: "#ffffff" }; effects.shake = 1.3; boomSound(0.45);
+  if (!run.previewSeeking) {
+    for (let i = 0; i < 5; i++) world.burst(new Vector3(0, slotCenter(Math.max(0, floors(merged) - 1 - i * 2)), 0.5), "#ffffff", 16, 14);
+    effects.flash = { v: 1, c: "#ffffff" }; effects.shake = 1.3; boomSound(0.45);
+  }
 }
 /* ---------- Treffer und Fehler ---------- */
 function comboSound(combo) {
@@ -163,6 +198,7 @@ function rushStart() {
 const isCrystal = b => b.mesh.userData.crystal || Object.values(b.halves || {}).some(m => m.userData.crystal);
 function shine(floor, keys) { world.crystallize(floor.halves.L, keys[0], true); world.crystallize(floor.halves.R, keys[1], true); }
 function landing(mesh, n, width, parent, squash = true) {      // Rückmeldung am Klotz: Einrasten, Randblitz, Schockwelle, Staub
+  if (run.previewSeeking) return;
   if (run.rush) world.crystallize(mesh, keyOf(n), !!parent);   // im Rush bekommt der Klotz Tech-Narben (bleiben als Erinnerung)
   const x = mesh.position.x + (parent ? parent.position.x : 0), y = mesh.position.y + (parent ? parent.position.y : 0);
   if (n.grade === "perfect") {
@@ -175,6 +211,11 @@ export function success(n, err) {
   const a = Math.abs(err);
   n.done = true; run.hits++; run.streak = 0; n.err = err;
   n.grade = a <= CFG.perfect ? "perfect" : a <= CFG.good ? "good" : "ok";
+  if (run.previewSeeking) {
+    if (n.grade === "perfect") { run.combo++; run.best = Math.max(run.best, run.combo); run.perfect++; }
+    else run.combo = 0;
+    return;
+  }
   haptic(n.qte ? "event" : n.grade === "perfect" ? "perfekt" : "treffer");
   run.errs.push({ e: err, life: 3 }); if (run.errs.length > 12) run.errs.shift();
   const at = spot(n);
@@ -324,15 +365,26 @@ function swing(n, p, final) {
 export function press(key, perf) {
   if (state !== "play") return;
   const t = songTime(perf);
-  const open = run.notes.filter(n => !n.done && !n.charging && Math.abs(t - n.t) <= CFG.window);
-  if (!open.length) return;
-  const n = open.find(n => keyOf(n) === key);
-  if (!n) { const q = open.find(n => n.qte); if (q) fail(q, "FALSCHE TASTE"); return; }
+  let low = 0, high = run.notes.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (run.notes[mid].t < t - CFG.window) low = mid + 1;
+    else high = mid;
+  }
+  let n = null, qte = null;
+  for (let i = low; i < run.notes.length && run.notes[i].t <= t + CFG.window; i++) {
+    const candidate = run.notes[i];
+    if (candidate.done || candidate.charging) continue;
+    if (keyOf(candidate) === key) { n = candidate; break; }
+    if (!qte && candidate.qte) qte = candidate;
+  }
+  if (!n) { if (qte) fail(qte, "FALSCHE TASTE"); return; }
   const err = t - n.t;
   if (n.charge) { n.charging = true; return; }
   success(n, err);
-  if (n.qte) defend(n);
+  if (n.qte) { if (!run.previewSeeking) defend(n); }
   else if (n.k === "X") {
+    if (run.previewSeeking) return;
     world.burst(n.mesh ? n.mesh.position : new Vector3(0, topY(0), 0), "#c04848", 28, 11);
     if (n.grade === "perfect") world.shockwave(towerX(towerOf(n)), topY(towerOf(n)), BW);
     world.clear([n.mesh]); n.mesh = null; effects.shake = 0.6; noise(AC.currentTime, 0.2, 0.25, 600);
@@ -346,6 +398,7 @@ export function release(key, perf) {                           // nur für den F
   const err = songTime(perf) - (n.t + n.dur);
   if (Math.abs(err) > CFG.release) return fail(n, err < 0 ? "ZU FRÜH LOSGELASSEN" : "ZU SPÄT LOSGELASSEN");
   n.charging = false; success(n, err);
+  if (run.previewSeeking) { run.finisherHit = true; return; }
   run.finisherHit = true; fireFinisher();
   run.won = bossState().down;                           // besiegt nur, wenn der Finisher die letzten Leben nimmt, sonst flieht er
 }
@@ -365,6 +418,11 @@ export function updateHolds(t) {
     }
     if (t >= end - CFG.window && (t >= end || !down)) {
       if (b) finishGrow(b);
+      if (run.previewSeeking) {
+        if (n.beam) { world.removeBeam(n.beam); n.beam = null; }
+        run.holds.splice(j, 1);
+        continue;
+      }
       const top = b ? new Vector3(b.mesh.position.x, b.mesh.position.y + b.size * BH / 2, 0) : impact(n);
       reward(100, world.project(top.x, top.y, top.z, W, H), false); say("GEHALTEN");
       world.burst(top, "#b99ae8", 14);
@@ -397,39 +455,75 @@ export function updateChargeSounds(t) {
   if (state === "play") for (const n of active) if (!charges.has(n)) charges.set(n, chargeSound(n.t + n.dur - t, !!n.charge));
 }
 /* ---------- Ablauf: Türme, Events, Vorzeichen ---------- */
+function advancePreview(t) {
+  if (!run.preview) return;
+  const now = performance.now();
+  while (run.previewCursor < run.notes.length && run.notes[run.previewCursor].t <= t) {
+    const n = run.notes[run.previewCursor++];
+    if (n.previewAttempted || n.done) continue;
+    const key = keyOf(n);
+    n.previewAttempted = true;
+    held[key] = true;
+    press(key, now + (n.t - t) * 1000);
+    if (!n.charge && !n.done || n.charge && !n.charging) continue;
+    run.previewHeldCounts[key] = (run.previewHeldCounts[key] || 0) + 1;
+    n.previewReleaseAt = n.t + n.dur;
+    run.previewReleases.push({ note: n, key, time: n.previewReleaseAt });
+  }
+  for (let i = run.previewReleases.length - 1; i >= 0; i--) {
+    const item = run.previewReleases[i];
+    if (item.time > t) continue;
+    run.previewReleases.splice(i, 1);
+    const { note, key, time } = item;
+    if (note.charge && note.charging) {
+      note.previewReleased = true;
+      release(key, now + (time - t) * 1000);
+    }
+    note.previewReleaseAt = undefined;
+    const count = Math.max(0, (run.previewHeldCounts[key] || 1) - 1);
+    if (count) run.previewHeldCounts[key] = count;
+    else delete run.previewHeldCounts[key];
+    held[key] = count > 0;
+  }
+}
 export function advance(t) {
+  advancePreview(t);
   for (const d of run.duals) {
-    if (!d.begun && t >= d.start) { d.begun = true; trail("doppelturm an bei " + t.toFixed(2)); splitTowers(d); }
-    if (!d.ended && t >= d.end) { d.ended = true; trail("doppelturm aus bei " + t.toFixed(2)); mergeTowers(d); }
+    if (!d.begun && t >= d.start) { d.begun = true; if (!run.previewSeeking) trail("doppelturm an bei " + t.toFixed(2)); splitTowers(d); }
+    if (!d.ended && t >= d.end) { d.ended = true; if (!run.previewSeeking) trail("doppelturm aus bei " + t.toFixed(2)); mergeTowers(d); }
   }
   for (const e of run.events) {
     if (!e.begun && t >= e.start) {
-      e.begun = true; trail("event " + e.type + " bei " + t.toFixed(2));
-      if (t - e.start < 0.3) muffleSong(run.spb, run.spb, CFG.event.daempfen);   // Übergang: Musik kurz dumpf, dann wieder offen
+      e.begun = true; if (!run.previewSeeking) trail("event " + e.type + " bei " + t.toFixed(2));
+      if (!run.previewSeeking && t - e.start < 0.3) muffleSong(run.spb, run.spb, CFG.event.daempfen);   // Übergang: Musik kurz dumpf, dann wieder offen
       if (e.type !== "classic") {                       // spontan: harter Schnitt, Blitz, Schlag
-        run.cut = true; effects.flash = { v: 1.4, c: "#ffffff" }; effects.shake = 1.2; boomSound(0.4);
-        if (e.type === "fall") { run.tiltTower = run.stacks.length - 1; world.lightning(towerX(run.tiltTower) + 1.5, slotCenter(maxHeight()) + 9, -2); }
-        else { const y = slotCenter(maxHeight()) + 13; world.lightning(-8, y); world.lightning(8, y); }
+        run.cut = true;
+        if (!run.previewSeeking) {
+          effects.flash = { v: 1.4, c: "#ffffff" }; effects.shake = 1.2; boomSound(0.4);
+          if (e.type === "fall") world.lightning(towerX(run.tiltTower = run.stacks.length - 1) + 1.5, slotCenter(maxHeight()) + 9, -2);
+          else { const y = slotCenter(maxHeight()) + 13; world.lightning(-8, y); world.lightning(8, y); }
+        } else if (e.type === "fall") run.tiltTower = run.stacks.length - 1;
       }
     }
-    if (!e.shown && t >= e.start + (e.type === "classic" ? 0.9 : 0.3) && t < e.end) {   // der Gegner ist jetzt ganz da
+    if (!run.previewSeeking && !e.shown && t >= e.start + (e.type === "classic" ? 0.9 : 0.3) && t < e.end) {   // der Gegner ist jetzt ganz da
       e.shown = true; impactFrame("mittel", e.type === "fall" ? new Vector3(towerX(run.tiltTower), topY(run.tiltTower), 0) : bossHome());
     }
-    if (!e.ended && t >= e.end) { e.ended = true; trail("event " + e.type + " vorbei"); if (e.type === "finisher" && run.won === null) run.won = false; }
+    if (run.previewSeeking && !e.shown && t >= e.start + (e.type === "classic" ? 0.9 : 0.3) && t < e.end) e.shown = true;
+    if (!e.ended && t >= e.end) { e.ended = true; if (!run.previewSeeking) trail("event " + e.type + " vorbei"); if (e.type === "finisher" && run.won === null) run.won = false; }
   }
   for (const x of run.teasers) {
     const p = (t - x.start) / (x.end - x.start);
     if (!x.begun && p >= 0) {
       x.begun = true;
-      if (x.type === "silhouette" || x.type === "approach") { run.sky = 1; world.lightning(x.type === "approach" ? 11 : -13, slotCenter(maxHeight()) + 15, -34); }
+      if (x.type === "silhouette" || x.type === "approach") { run.sky = 1; if (!run.previewSeeking) world.lightning(x.type === "approach" ? 11 : -13, slotCenter(maxHeight()) + 15, -34); }
       if (x.type === "wing") effects.shake = 0.9;
     }
-    if (x.begun && !x.second && p >= 0.5 && x.type !== "circle" && x.type !== "wing") { x.second = true; run.sky = 1; world.lightning(x.type === "approach" ? -12 : -5, slotCenter(maxHeight()) + 15, -34); }
+    if (x.begun && !x.second && p >= 0.5 && x.type !== "circle" && x.type !== "wing") { x.second = true; run.sky = 1; if (!run.previewSeeking) world.lightning(x.type === "approach" ? -12 : -5, slotCenter(maxHeight()) + 15, -34); }
   }
   const phrase = Math.floor(t / run.spb / 16);          // Gewitter im Takt: alle 4 Takte ein Blitz in lauten Teilen
   if (run.level.theme === "sturm" && phrase !== run.phrase) {
     run.phrase = phrase;
-    if (phrase > 0 && energyAt(t) > 0.8) {
+    if (!run.previewSeeking && phrase > 0 && energyAt(t) > 0.8) {
       world.lightning((phrase % 2 ? 1 : -1) * (11 + Math.random() * 5), slotCenter(maxHeight()) + 14, -24);
       thunder(AC.currentTime + 0.3 + Math.random() * 0.4, 0.45 + Math.random() * 0.25, Math.random() < 0.4, sfx);   // Donner, manchmal mit Krachen
     }

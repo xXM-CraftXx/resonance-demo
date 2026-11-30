@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0c2a">
+  <title>Resonance — Map Editor</title>
+  <link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="back" href="index.html" aria-label="Zurück zum Spiel" title="Zurück zum Spiel">←</a>
+    <div class="brand"><span>RESONANCE</span><small>MAP EDITOR</small></div>
+    <div class="doc-title">
+      <strong id="chartName">Neue Beatmap</strong>
+      <span id="chartMeta">Kein Song geladen</span>
+    </div>
+    <div class="file-actions">
+      <button id="newMap" class="button secondary" title="Leere Beatmap anlegen">NEUE MAP</button>
+      <button id="openMidi" class="button secondary" title="Map öffnen: .resonance (mit Song) oder .mid">ÖFFNEN</button>
+      <button id="openAudio" class="button secondary" title="Song-Audio laden (OGG, MP3, WAV …)">SONG LADEN</button>
+      <button id="saveGame" class="button secondary" title="Map + Song direkt ins Spiel speichern (Hauptmenü → Eigene Songs) – keine Datei nötig">▶ INS SPIEL</button>
+      <button id="exportMidi" class="button primary" title="Als .resonance-Datei speichern: Map + Song in einer Datei (Ctrl+S) · Shift: nur MIDI ohne Song">EXPORTIEREN</button>
+      <button id="showShortcuts" class="icon-button" title="Hilfe und Tastenkürzel (?)" aria-label="Hilfe und Tastenkürzel">?</button>
+      <input id="midiFile" type="file" accept=".resonance,.mid,.midi,audio/midi">
+      <input id="audioFile" type="file" accept="audio/*,.ogg,.wav,.mp3,.flac,.m4a">
+    </div>
+  </header>
+
+  <nav class="toolbar" aria-label="Editor-Werkzeuge">
+    <div class="tool-group">
+      <button id="playPause" class="icon-button play" disabled aria-label="Abspielen (Leertaste)" title="Abspielen / Pause (Leertaste)">▶</button>
+      <button id="stop" class="icon-button" disabled aria-label="Zum Anfang" title="Stopp und zum Anfang (Pos1)">■</button>
+      <div class="time-readout">
+        <output id="songTime">0:00.00</output>
+        <output id="songPos">T1 · 1</output>
+      </div>
+      <label class="tool-select" title="Abspielgeschwindigkeit – zum genauen Setzen langsamer abspielen">
+
+        <select id="rate">
+          <option value="1" selected>100 %</option>
+          <option value="0.75">75 %</option>
+          <option value="0.5">50 %</option>
+          <option value="0.25">25 %</option>
+        </select>
+      </label>
+      <div class="popover-wrap">
+        <button id="volumeButton" class="icon-button" aria-expanded="false" aria-controls="volumePanel" title="Lautstärke und Normalisieren" aria-label="Lautstärke"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11 5.5c1 .8 1 4.2 0 5M13 3.5c2 1.8 2 7.2 0 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg></button>
+        <div id="volumePanel" class="popover" hidden>
+          <strong class="popover-title">LAUTSTÄRKE IM EDITOR</strong>
+          <label class="slider-row">Song
+            <input id="volSong" type="range" min="0" max="100" step="1">
+            <output id="volSongOut">80 %</output>
+          </label>
+          <label class="slider-row">Klicks
+            <input id="volClick" type="range" min="0" max="100" step="1">
+            <output id="volClickOut">60 %</output>
+          </label>
+          <small class="popover-note">Nur hier im Editor. Die Lautstärke im Spiel stellst du in den Spiel-Einstellungen ein.</small>
+
+          <strong class="popover-title">SONG-PEGEL <span>wird mit der Map gespeichert</span></strong>
+          <label class="slider-row">Pegel
+            <input id="songGain" type="range" min="-12" max="12" step="0.5">
+            <output id="songGainOut">0,0 dB</output>
+          </label>
+          <p id="loudnessInfo" class="popover-note">Lade einen Song, um die Lautheit zu messen.</p>
+          <div class="popover-actions">
+            <button id="normalize" class="button primary" disabled>NORMALISIEREN</button>
+            <button id="resetGain" class="button secondary">0 dB</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tool-group">
+      <div class="segmented" role="group" aria-label="Werkzeug">
+        <button id="toolDraw" aria-pressed="true" title="Zeichnen (B): Klick in eine Spur setzt eine Note">✎ ZEICHNEN</button>
+        <button id="toolSelect" aria-pressed="false" title="Auswählen (V): Ziehen markiert mehrere Noten">⬚ AUSWAHL</button>
+      </div>
+      <button id="undo" class="icon-button" disabled aria-label="Rückgängig" title="Rückgängig (Ctrl+Z)">↶</button>
+      <button id="redo" class="icon-button" disabled aria-label="Wiederholen" title="Wiederholen (Ctrl+Y)">↷</button>
+    </div>
+
+    <div class="tool-group">
+      <label class="tool-select" title="Worauf neue und verschobene Noten einrasten (Alt beim Ziehen = frei)">
+        <span>RASTER</span>
+        <select id="snap">
+          <option value="1">1/4</option>
+          <option value="0.5">1/8</option>
+          <option value="0.3333333333">1/12 T</option>
+          <option value="0.25" selected>1/16</option>
+          <option value="0.1666666667">1/24 T</option>
+          <option value="0.125">1/32</option>
+        </select>
+      </label>
+      <label class="tool-select bpm" title="Tempo des MIDI – muss zum Song passen"><span>BPM</span><input id="bpm" type="number" min="30" max="300" step="0.01" value="120"></label>
+      <div class="popover-wrap">
+        <button id="syncButton" class="button secondary" aria-expanded="false" aria-controls="syncPanel" title="Beat-Sync: Tempo und Taktanfang automatisch erkennen">SYNC</button>
+        <div id="syncPanel" class="popover" hidden>
+          <strong class="popover-title">BEAT-SYNC <span>Raster automatisch an den Song anpassen</span></strong>
+          <button id="autoSync" class="button primary" disabled>AUTOMATISCH ERKENNEN</button>
+          <p id="syncInfo" class="popover-note">Lade einen Song – die Erkennung findet Tempo und Takt 1.</p>
+          <div class="sync-grid">
+            <span>Tempo</span>
+            <div><button id="syncHalf" class="button secondary" title="Halbes Tempo (wenn doppelt so schnell erkannt)">÷ 2</button><button id="syncDouble" class="button secondary" title="Doppeltes Tempo">× 2</button></div>
+            <span>Takt 1</span>
+            <div><button id="syncBeatEarlier" class="button secondary" title="Takt 1 einen Schlag früher">◀ 1 SCHLAG</button><button id="syncBeatLater" class="button secondary" title="Takt 1 einen Schlag später">1 SCHLAG ▶</button></div>
+            <span>Fein</span>
+            <div><button id="syncEarlier" class="button secondary" title="Raster 10 ms früher">◀ 10 MS</button><button id="syncLater" class="button secondary" title="Raster 10 ms später">10 MS ▶</button></div>
+          </div>
+          <p id="syncState" class="popover-note"></p>
+          <small class="popover-note">Bestehende Noten bleiben an ihrer Stelle im Song. Zum Prüfen läuft das Metronom (M) mit.</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="tool-group">
+      <button id="recToggle" class="button toggle rec" aria-pressed="false" title="Aufnahme (R): Während der Song läuft F / J / X / D / K drücken, um Noten einzuspielen">● REC</button>
+      <button id="hitToggle" class="button toggle" aria-pressed="true" title="Klick-Sound auf jeder Spielnote (H)">HITSOUND</button>
+      <button id="metroToggle" class="button toggle" aria-pressed="false" title="Metronom auf jedem Schlag (M)">METRONOM</button>
+      <button id="followToggle" class="button toggle" aria-pressed="true" title="Ansicht folgt dem Playhead beim Abspielen (L)">FOLGEN</button>
+    </div>
+
+    <div class="tool-group view-actions">
+      <button id="togglePreview" class="button secondary" aria-expanded="false" title="Spielvorschau ein-/ausblenden">VORSCHAU</button>
+    </div>
+  </nav>
+
+  <main id="editorGrid" class="editor-grid">
+    <section class="timeline-panel" aria-label="Beatmap-Timeline">
+      <div class="track-layout">
+        <div id="laneLabels" class="lane-labels"></div>
+        <div id="timelineView" class="timeline-view">
+          <canvas id="timeline" aria-label="Beatmap-Noten und Abschnitts-Timeline"></canvas>
+          <div id="emptyState" class="empty-overlay" hidden>
+            <div class="empty-card">
+              <strong>Los geht's</strong>
+              <ol>
+                <li>Song laden (OGG, MP3, WAV …)</li>
+                <li>BPM eintragen, damit das Raster zum Song passt</li>
+                <li>In eine Spur klicken – oder mit <b>● REC</b> live einspielen</li>
+              </ol>
+              <div class="empty-actions">
+                <button id="emptyAudio" class="button primary">SONG LADEN</button>
+                <button id="emptyMidi" class="button secondary">MAP ÖFFNEN</button>
+              </div>
+              <small>Dateien kannst du auch einfach hierher ziehen.</small>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="overview-row">
+        <div class="overview-label zoom-controls" title="Zoom · Ctrl + Mausrad">
+          <button id="zoomOut" class="icon-button" aria-label="Herauszoomen" title="Herauszoomen (−)">−</button>
+          <span id="zoomLabel" class="zoom-label">100 %</span>
+          <button id="zoomIn" class="icon-button" aria-label="Hereinzoomen" title="Hereinzoomen (+)">+</button>
+          <button id="zoomFit" class="icon-button" aria-label="Ganzen Song zeigen" title="Ganzen Song zeigen (0)">⤢</button>
+        </div>
+        <canvas id="overview" aria-label="Song-Übersicht: klicken oder ziehen, um zu navigieren"></canvas>
+      </div>
+      <div class="timeline-footer">
+        <span id="status">Bereit</span>
+        <span id="hoverInfo"></span>
+        <span id="validation" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <aside class="inspector" aria-label="Noten-Eigenschaften">
+      <div class="panel-heading"><span id="inspectorTitle">INSPEKTOR</span><button id="deleteNote" class="text-button" disabled title="Auswahl löschen (Entf)">LÖSCHEN</button></div>
+
+      <div id="emptyInspector" class="empty-state">
+        <p>Klicke eine Note an, um sie zu bearbeiten.</p>
+        <ul class="guide">
+          <li><span>Note setzen</span><span>Klick in Spur</span></li>
+          <li><span>Länge ziehen</span><span>Klick + Ziehen</span></li>
+          <li><span>Note löschen</span><span>Rechtsklick</span></li>
+          <li><span>Mehrere wählen</span><span><kbd>Shift</kbd> + Klick</span></li>
+          <li><span>Rahmen ziehen</span><span><kbd>Shift</kbd> + Ziehen</span></li>
+          <li><span>Durch Song scrollen</span><span>Mausrad</span></li>
+          <li><span>Zoomen</span><span><kbd>Ctrl</kbd> + Mausrad</span></li>
+          <li><span>Playhead setzen</span><span>Klick auf Wellenform</span></li>
+          <li><span>Notentyp wählen</span><span>Auswahl links an der Spur</span></li>
+        </ul>
+      </div>
+
+      <div id="multiInspector" hidden>
+        <p id="multiCount" class="multi-count">0 Noten ausgewählt</p>
+        <ul class="guide">
+          <li><span>Verschieben</span><span><kbd>←</kbd> <kbd>→</kbd></span></li>
+          <li><span>Um einen Takt</span><span><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></span></li>
+          <li><span>Spur wechseln</span><span><kbd>↑</kbd> <kbd>↓</kbd></span></li>
+          <li><span>Duplizieren</span><span><kbd>Ctrl</kbd> + <kbd>D</kbd></span></li>
+          <li><span>Kopieren / Einfügen</span><span><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>V</kbd></span></li>
+        </ul>
+      </div>
+
+      <div id="noteInspector" hidden>
+        <div class="selected-note">
+          <span id="selectedColor" class="swatch"></span>
+          <div><strong id="selectedName">NOTE</strong><small id="selectedLane">SPUR</small></div>
+        </div>
+        <label id="typeField" class="field">Typ
+          <select id="noteKey"></select>
+        </label>
+        <label class="field">Start <span id="startBeat" class="unit">Takt 1 · Schlag 1</span>
+          <input id="noteStart" type="number" min="0" step="0.01">
+          <small>Sekunden</small>
+        </label>
+        <label class="field">Länge <span id="lengthSecs" class="unit">0,00 s</span>
+          <input id="noteLength" type="number" min="0.01" step="0.25">
+          <small>Schläge (1 = Viertelnote)</small>
+        </label>
+        <label id="speedField" class="field" hidden>Blocktempo <span class="unit">×</span>
+          <input id="blockSpeed" type="number" min="1" max="3.7" step="0.1">
+          <small>1,0× bis 3,7×</small>
+        </label>
+        <p id="noteHint" class="property-note"></p>
+      </div>
+
+      <div class="validation-box">
+        <strong>BEATMAP-CHECK</strong>
+        <ul id="warnings"><li>Noch keine Noten.</li></ul>
+      </div>
+    </aside>
+
+    <aside id="previewPanel" class="preview-panel" hidden aria-label="Spielvorschau">
+      <div class="panel-heading"><span>SPIELVORSCHAU</span><button id="closePreview" class="text-button">SCHLIESSEN</button></div>
+      <p class="preview-help">Läuft synchron zur Timeline: Play/Pause, Scrubben und jede Änderung wirken sofort. Selber spielen: <b>▶ INS SPIEL</b>.</p>
+      <iframe id="gamePreview" title="Resonance Spielvorschau" data-src="index.html?editorPreview=1"></iframe>
+      <div id="previewStatus" class="preview-status">Lade die Vorschau …</div>
+    </aside>
+  </main>
+
+  <dialog id="shortcutDialog" class="shortcut-dialog" aria-labelledby="shortcutTitle">
+    <div class="shortcut-heading">
+      <strong id="shortcutTitle">HILFE &amp; TASTENKÜRZEL</strong>
+      <button id="closeShortcuts" class="text-button">SCHLIESSEN</button>
+    </div>
+    <div class="shortcut-columns">
+      <section>
+        <h3>Wiedergabe &amp; Ansicht</h3>
+        <dl class="shortcut-list">
+          <div><dt><kbd>Leertaste</kbd></dt><dd>Abspielen / Pause</dd></div>
+          <div><dt><kbd>Pos1</kbd> / <kbd>Ende</kbd></dt><dd>Zum Anfang / Ende</dd></div>
+          <div><dt>Klick auf Wellenform</dt><dd>Playhead setzen</dd></div>
+          <div><dt><kbd>Shift</kbd> + Playhead ziehen</dt><dd>Fein-Scrubbing</dd></div>
+          <div><dt>Mausrad</dt><dd>Durch den Song scrollen</dd></div>
+          <div><dt><kbd>Ctrl</kbd> + Mausrad</dt><dd>Zoomen am Mauszeiger</dd></div>
+          <div><dt><kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd></dt><dd>Zoom / ganzer Song</dd></div>
+          <div><dt>Rechts-/Mittelklick ziehen</dt><dd>Timeline verschieben</dd></div>
+          <div><dt><kbd>H</kbd> / <kbd>M</kbd> / <kbd>L</kbd></dt><dd>Hitsound / Metronom / Folgen</dd></div>
+        </dl>
+      </section>
+      <section>
+        <h3>Bearbeiten</h3>
+        <dl class="shortcut-list">
+          <div><dt><kbd>B</kbd> / <kbd>V</kbd></dt><dd>Zeichnen / Auswählen</dd></div>
+          <div><dt>Klick in Spur</dt><dd>Note setzen</dd></div>
+          <div><dt>Rechtsklick auf Note</dt><dd>Note löschen</dd></div>
+          <div><dt>Rechten Rand ziehen</dt><dd>Länge ändern</dd></div>
+          <div><dt><kbd>Alt</kbd> + Ziehen</dt><dd>Ohne Raster</dd></div>
+          <div><dt><kbd>Shift</kbd> + Klick / Ziehen</dt><dd>Mehrfachauswahl</dd></div>
+          <div><dt><kbd>←</kbd> <kbd>→</kbd> (<kbd>Shift</kbd>)</dt><dd>Verschieben (um 1 Takt)</dd></div>
+          <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Spur wechseln</dd></div>
+          <div><dt><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></dt><dd>Kopieren / Ausschneiden / Einfügen am Playhead</dd></div>
+          <div><dt><kbd>Ctrl</kbd> + <kbd>D</kbd></dt><dd>Duplizieren</dd></div>
+          <div><dt><kbd>Ctrl</kbd> + <kbd>A</kbd></dt><dd>Alles auswählen</dd></div>
+          <div><dt><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></dt><dd>Rückgängig / Wiederholen</dd></div>
+          <div><dt><kbd>Ctrl</kbd> + <kbd>S</kbd></dt><dd>Exportieren als .resonance (Map + Song)</dd></div>
+          <div><dt><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd></dt><dd>Nur MIDI (.mid) exportieren</dd></div>
+          <div><dt><kbd>Entf</kbd> / <kbd>Esc</kbd></dt><dd>Löschen / Auswahl aufheben</dd></div>
+        </dl>
+      </section>
+      <section>
+        <h3>Live einspielen (REC)</h3>
+        <dl class="shortcut-list">
+          <div><dt><kbd>R</kbd></dt><dd>Aufnahme an / aus</dd></div>
+          <div><dt><kbd>F</kbd> / <kbd>J</kbd> / <kbd>X</kbd></dt><dd>Klotz links / rechts / Zerstören</dd></div>
+          <div><dt><kbd>D</kbd> / <kbd>K</kbd></dt><dd>Doppelturm aussen</dd></div>
+          <div><dt>Taste halten</dt><dd>Halte-Note (länger als 1 Schlag)</dd></div>
+        </dl>
+        <p class="shortcut-note">Im Doppelturm-Abschnitt werden F und J automatisch zu DT-Tasten. Tipp: Speed auf 75 % stellen.</p>
+      </section>
+    </div>
+  </dialog>
+
+  <audio id="audio" preload="auto"></audio>
+  <script type="module" src="js/editor.js"></script>
+</body>
+</html>

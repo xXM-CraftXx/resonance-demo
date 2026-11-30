@@ -1,7 +1,7 @@
 /* ================= ANZEIGEN IM SPIEL: Zielringe, Genauigkeit, Events ================= */
 import { CFG } from "./config.js";
 import { restart, resume, toMenu } from "./game.js";
-import { activeEvent, setButtonPoint, bossState, eventNotes, floors, halfSide, halfSlot, handled, height, holdFloors, inDual, isBoss, isHalf, keyOf, landY, missLimit, openSlot, unlocked, percent, slotY, stats, topY, towerOf, towerX } from "./helpers.js";
+import { activeEvent, blockApproach, setButtonPoint, bossState, eventNotes, floors, halfSide, halfSlot, handled, height, holdFloors, inDual, isBoss, isHalf, keyOf, landY, missLimit, openSlot, unlocked, percent, slotY, stats, topY, towerOf, towerX } from "./helpers.js";
 import { LANE_COLORS, keyName, laneColor } from "./keys.js";
 import { rushLength, rushOpen } from "./rush.js";
 import { FULL_W, H, LEFT, RIGHT, W, box, capHeight, g, measure, text, textMid, world } from "./stage.js";
@@ -11,7 +11,7 @@ import { openSettings } from "./settingsview.js";
 import { drawTutor } from "./tutor.js";
 import { backdrop, footer, page, version } from "./ui.js";
 import { drawResults } from "./results.js";
-import { buttons, clamp, effects, endedAt, held, run, state, view } from "./state.js";
+import { EDITOR_PREVIEW, buttons, clamp, effects, endedAt, held, run, state, view } from "./state.js";
 import { BH, BW } from "./world.js";
 
 export function drawMeter(y) {                                /* Genauigkeit: schräge Segmente, links früh, rechts spät */
@@ -39,8 +39,8 @@ export function drawMeter(y) {                                /* Genauigkeit: sc
 /* ================= ZIELRINGE =================
    Der Ring schrumpft mit gleichem Tempo, deckt sich GENAU auf dem Schlag mit dem Ziel
    und läuft danach nach innen weiter. Er bleibt nie stehen. */
-export const ringScale = left => Math.max(0.35, 1 + left / CFG.approach * 2.2);
-export const ringAlpha = left => left >= 0 ? Math.min(1, (CFG.approach - left) / 0.35) : Math.max(0, 1 + left / CFG.window);
+export const ringScale = (left, approach = CFG.approach) => Math.max(0.35, 1 + left / approach * 2.2);
+export const ringAlpha = (left, approach = CFG.approach) => left >= 0 ? Math.min(1, (approach - left) / 0.35) : Math.max(0, 1 + left / CFG.window);
 export function slotShape(x, y, w) {
   const pts = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => world.project(x + a * w / 2, y + b * BH / 2, 0, W, H));
   const cx = pts.reduce((s, p) => s + p[0], 0) / 4, cy = pts.reduce((s, p) => s + p[1], 0) / 4;
@@ -62,13 +62,13 @@ export function drawSlotGuide(t) {
       slotShape(x + dir * BW / 4, slotY(i, openSlot(i, side)), BW / 2).path(0.92); g.stroke();
     } else if (!run.holds.some(h => stack.includes(h.block))) { slotShape(x, y, BW).path(1); g.stroke(); }
     g.setLineDash([]);
-    if (!first || first.t - t > CFG.approach) return;
+    if (!first || first.t - t > blockApproach(first.t)) return;
     for (const n of pending.filter(n => n.t - first.t < 0.02)) {
-      const left = n.t - t, half = isHalf(n);
+      const left = n.t - t, half = isHalf(n), approach = blockApproach(n.t);
       const shape = noteShape(n);
       if (Math.abs(left) < 0.06) { g.fillStyle = "rgba(255,255,255,.4)"; shape.path(1); g.fill(); }
       const color = laneColor(keyOf(n));                         // Ring und Tastenname in der Farbe der Taste
-      g.globalAlpha = ringAlpha(left); g.strokeStyle = color; g.lineWidth = 1.5; shape.path(ringScale(left)); g.stroke();
+      g.globalAlpha = ringAlpha(left, approach); g.strokeStyle = color; g.lineWidth = 1.5; shape.path(ringScale(left, approach)); g.stroke();
       if (half || dual) text(keyName(keyOf(n)), shape.cx, shape.cy - 18, 1.3, "center", undefined, color);
       g.globalAlpha = 1;
     }
@@ -81,7 +81,8 @@ export function drawHoldGuide(t) {                              // Halte-Klotz: 
   for (const n of run.notes) {
     if (!n.dur || n.qte) continue;
     const hold = run.holds.find(h => h.note === n);
-    if (!hold && (n.done || n.t - t > CFG.approach)) continue;
+    const approach = blockApproach(n.t);
+    if (!hold && (n.done || n.t - t > approach)) continue;
     const i = towerOf(n), stack = run.stacks[i], x = towerX(i);
     const base = (hold ? floors(stack.slice(0, stack.indexOf(hold.block))) : floors(stack) + floorsBefore(n)) * BH;
     const top = base + holdFloors(n) * BH, now = base + (hold ? hold.block.size : 1) * BH;
@@ -91,7 +92,7 @@ export function drawHoldGuide(t) {                              // Halte-Klotz: 
       g.closePath();
     };
     const reached = hold && t >= n.t + n.dur - CFG.window;
-    g.globalAlpha = hold ? 1 : clamp((CFG.approach - (n.t - t)) / 0.35, 0, 1);
+    g.globalAlpha = hold ? 1 : clamp((approach - (n.t - t)) / 0.35, 0, 1);
     g.strokeStyle = "#fff"; g.lineWidth = 0.6;
     if (now < top) {                                            // Führungslinie: hier wächst der Klotz entlang
       area(BW * 0.055, now, top);
@@ -384,8 +385,9 @@ export function drawHud(t) {
     if (effects.popup) drawPopup(q);
     drawTutor(t);
     if (t < 0) { const c = Math.ceil(-t / run.spb); text(c <= 4 ? String(c) : "BEREIT?", W / 2, 58, 2.4); }
-    drawTouch();                                                  // Handy: Zonen unten und Pausen-Knopf
+    if (!EDITOR_PREVIEW) drawTouch();                             // Handy: Zonen unten und Pausen-Knopf (nicht in der Editor-Vorschau)
   }
+  if (EDITOR_PREVIEW) return;                                    // Editor-Vorschau: kein Pausenmenü, keine Ergebnisse
   if (state === "pause" && !view) {
     buttons.length = 0; backdrop(0.9);
     showPage(pausePage());                                       // HTML-Menü (js/menuhtml.js)

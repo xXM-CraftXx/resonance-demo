@@ -40,6 +40,12 @@ export function halfSlot(n) {                          // in welche Etage die HÃ
   return k < 0 ? run.stacks[i].length : k;
 }
 export const activeEvent = t => run.events.find(e => t >= e.start && t < e.end + 0.4);
+export function chartSetting(name, t, fallback) {
+  let value = fallback;
+  for (const section of run?.level.chartSettings?.[name] || []) if (t >= section.start && t < section.end) value = section.value;
+  return value;
+}
+export const blockApproach = t => CFG.approach * 100 / chartSetting("blockSpeed", t, 100);
 export const eventNotes = e => run.notes.filter(n => n.ev === e);
 export const isBoss = e => !!e && (e.type === "ambush" || e.type === "duel" || e.type === "finisher");
 export function actionOf(n) {                           // Art der Aktion im Event: bestimmt Farbe und Sound

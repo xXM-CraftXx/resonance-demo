@@ -3,7 +3,7 @@ import { Vector3 } from "three";
 import { cam } from "./camera.js";
 import { CFG } from "./config.js";
 import { whoosh } from "./audio.js";
-import { activeEvent, bossHome, eventNotes, floors, halfSide, halfSlot, handled, impact, isBoss, isHalf, keyOf, landY, maxHeight, missLimit, origin, sideOf, slotY, topY, towerOf, towerX } from "./helpers.js";
+import { activeEvent, blockApproach, bossHome, eventNotes, floors, halfSide, halfSlot, handled, impact, isBoss, isHalf, keyOf, landY, maxHeight, missLimit, origin, sideOf, slotY, topY, towerOf, towerX } from "./helpers.js";
 import { impactFrame } from "./impact.js";
 import { playSound } from "./sounds.js";
 import { laneColor } from "./keys.js";
@@ -88,7 +88,8 @@ export function updateObjects(t, dt) {
   });
   const lead = CFG.event.ausholen / CFG.approach;         // so früh beginnt die Warnung vor einem Wurf
   for (const n of run.notes) {
-    const left = (n.t - t) / CFG.approach, coming = Math.max(0, left);
+    const approach = n.qte ? CFG.approach : blockApproach(n.t);
+    const left = (n.t - t) / approach, coming = Math.max(0, left);
     if (n.done || left > 1 + lead || (!n.qte && left > 1)) continue;
     if (n.qte) {
       if (n.counter || n.charge) continue;

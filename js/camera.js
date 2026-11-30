@@ -2,7 +2,7 @@
 /* Die Welt ist flach, die Kamera nicht: Schwenken, Fahren, Neigen und Zoomen verschieben
    die Ebenen gegeneinander. Zu starke Drehung würde die Ebenen als flach entlarven (Grenze MAX_YAW). */
 import { CFG } from "./config.js";
-import { activeEvent, energyAt, eventNotes, maxHeight, sideOf } from "./helpers.js";
+import { activeEvent, blockApproach, chartSetting, energyAt, eventNotes, maxHeight, sideOf } from "./helpers.js";
 import { camFx } from "./settings.js";
 import { world } from "./stage.js";
 import { clamp, ease, effects, run, state } from "./state.js";
@@ -46,7 +46,7 @@ export function updateCamera(time, dt, t) {
     beat = t / run.spb; pulse = t > 0 ? Math.pow(1 - ((beat % 1) + 1) % 1, 3) : 0;
     const fx = camFx, wild = Math.max(0, energy - 0.55) / 0.45;      // 0 = ruhig, 1 = Drop
     const dual = run.stacks.length > 1, calm = dual ? 0.5 : 1;
-    const holding = run.notes.some(n => n.dur && !n.qte && (run.holds.some(h => h.note === n) || (!n.done && n.t - t < CFG.approach)));
+    const holding = run.notes.some(n => n.dur && !n.qte && (run.holds.some(h => h.note === n) || (!n.done && n.t - t < blockApproach(n.t))));
     const focus = Math.max(3, slotCenter(maxHeight()) - 1.4) + (holding ? 1 : 0);   // beim Halten Platz für den Zielstreifen
     const phrase = Math.sin(beat * Math.PI / 8), bar = Math.tanh(Math.sin(beat * Math.PI / 4) * 3);
     goal = {
@@ -69,6 +69,7 @@ export function updateCamera(time, dt, t) {
     } else if (state === "over") goal = { ...rest, yaw: Math.sin(time * 0.25) * 0.28 * camFx, roll: 0, dist: 22, height: 4, fov: 42, focus: run.dead ? 3.5 : Math.max(3, maxHeight() * 0.5) };
     if (state === "collapse") { speed = 2.5; goal = { ...rest, yaw: 0.14 * camFx, roll: 0.07 * camFx, dist: 21, height: 3, fov: 45, focus: 3.5 }; }   // Fahrt nach unten
   }
+  goal.dist *= chartSetting("cameraDistance", t, 100) / 100;
   const snap = !run || (run.cut && camFx);
   for (const key in cam) cam[key] = snap ? goal[key] : ease(cam[key], goal[key], dt, key === "focus" ? (state === "collapse" ? 2.2 : 5) : speed);
   if (run) run.cut = false;

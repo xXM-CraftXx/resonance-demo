@@ -11,7 +11,7 @@ import { openSongs } from "./eigenesongs.js";
 import { drawStartScreen } from "./startbild.js";
 import { LEFT, asApp, box, canFullscreen, isIOS, text, toggleFullscreen } from "./stage.js";
 import { TOUCH } from "./keys.js";
-import { buttons, message, setMessage, setView } from "./state.js";
+import { DEV, buttons, message, setMessage, setView } from "./state.js";
 import { UI, caption, footer, mark, menuList, version } from "./ui.js";
 
 export const openLevels = () => { setMessage(""); setView("levels"); };
@@ -25,6 +25,7 @@ export function drawMenu() {
   menuList("main", [
     { label: "SPIELEN", action: openLevels },
     { label: "EIGENE SONGS", action: openSongs },
+    ...(DEV ? [{ label: "MAP EDITOR", action: () => { location.href = "editor.html"; } }] : []),   // nur im Dev-Modus (js/state.js)
     { label: "EINSTELLUNGEN", action: openSettings },
     { label: "SYNCHRONISIEREN", action: startCalibration }
   ], 22, 64, { w: 100 });

@@ -4,6 +4,7 @@ import { userOffset, visualOffset, volFx, volMusic } from "./settings.js";
 import { run } from "./state.js";
 
 export let AC = null, bus = null, music = null, sfx = null, noiseBuf = null, source = null, clockOff = 0;
+let songLevel = 1;                                       // Song-Pegel als Faktor (playSong, fadeSong)
 export let master = null, songDuck = null, songBass = null, songMuffle = null;   // Ausgang (Übersteuerungsschutz), Rush-Effekte und Event-Dämpfer am Song
 export function initAudio() {
   if (!AC) {
@@ -52,11 +53,17 @@ export function click(t, soft) {                         // Metronom des Synchro
   a.gain.setValueAtTime(0.25, t); a.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
   o.connect(a).connect(bus); o.start(t); o.stop(t + 0.08);
 }
-export function playSong(buffer, startAt) {
+/* offset = Songzeit, ab der gespielt wird. gainDb = Song-Pegel, delay = Audio-Versatz aus dem Map-Editor (js/midi.js):
+   Bei Songzeit t läuft die Audio-Stelle t − delay, davor ist Stille. */
+export function playSong(buffer, startAt, offset = 0, gainDb = 0, delay = 0) {
   source = AC.createBufferSource(); source.buffer = buffer;
+  songLevel = Math.pow(10, gainDb / 20);
+  const level = AC.createGain(); level.gain.value = songLevel;
   songDuck = AC.createGain(); songBass = AC.createBiquadFilter(); songBass.type = "lowshelf"; songBass.frequency.value = 160; songBass.gain.value = 0;
   songMuffle = AC.createBiquadFilter(); songMuffle.type = "lowpass"; songMuffle.frequency.value = 20000; songMuffle.Q.value = 0.9;
-  source.connect(songDuck).connect(songBass).connect(songMuffle).connect(music); source.start(startAt);
+  source.connect(level).connect(songDuck).connect(songBass).connect(songMuffle).connect(music);
+  const pos = Math.max(0, offset - delay);
+  source.start(Math.max(AC.currentTime, startAt + delay + pos), pos);
 }
 /* Event beginnt: Song klingt kurz wie durch eine Wand (hold Sekunden), dann öffnet er sich wieder (open Sekunden) */
 export function muffleSong(hold, open, amount = 1) {
@@ -121,7 +128,7 @@ export function fadeSong(dur) {                          // Song leiert aus (Ein
   if (!source) return;
   const now = AC.currentTime, g = AC.createGain();
   source.disconnect(); source.connect(g).connect(music);
-  g.gain.setValueAtTime(1, now); g.gain.linearRampToValueAtTime(0, now + dur);
+  g.gain.setValueAtTime(songLevel, now); g.gain.linearRampToValueAtTime(0, now + dur);   // vom Song-Pegel aus, kein Sprung
   source.playbackRate.setValueAtTime(1, now); source.playbackRate.linearRampToValueAtTime(0.35, now + dur);
   try { source.stop(now + dur); } catch (e) {}
   source = null;
