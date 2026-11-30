@@ -5,3 +5,6 @@ Claude outputs/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Test-MIDI (fremder Song): nur lokal, nicht im öffentlichen Repo
+assets/Test Midi Files/
